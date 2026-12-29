@@ -1349,6 +1349,39 @@
       renderBatchReview();
     }
 
+    async function fetchAvailableGeminiModels(apiKey) {
+      const candidates = [];
+      for (const ver of ['v1beta', 'v1']) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/${ver}/models?key=${encodeURIComponent(apiKey)}`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const models = Array.isArray(data.models) ? data.models : [];
+          for (const m of models) {
+            const methods = m.supportedGenerationMethods || [];
+            if (!methods.includes('generateContent')) continue;
+            const name = String(m.name || '').replace(/^models\//, '');
+            if (!name) continue;
+            candidates.push({ ver, model: name });
+          }
+        } catch (_) {}
+      }
+      // Prioritize flash / multimodal models first
+      candidates.sort((a, b) => {
+        const score = (x) => {
+          let s = 0;
+          if (x.model.includes('flash')) s += 100;
+          if (x.model.includes('2.5')) s += 30;
+          if (x.model.includes('2.0')) s += 20;
+          if (x.model.includes('latest')) s += 10;
+          if (x.ver === 'v1beta') s += 5;
+          return -s;
+        };
+        return score(a) - score(b);
+      });
+      return candidates;
+    }
+
     async function analyzeScreenshots() {
       const apiKey = document.getElementById('geminiApiKey').value.trim();
       const status = document.getElementById('batchStatus');
@@ -1364,7 +1397,7 @@
       const btn = document.getElementById('analyzeBtn');
       btn.disabled = true;
       status.classList.remove('hidden');
-      status.textContent = `이미지 ${batchImages.length}장을 분석하는 중입니다...`;
+      status.textContent = `사용 가능한 Gemini 모델을 확인하고 이미지 ${batchImages.length}장을 분석하는 중입니다...`;
 
       try {
         const prompt = `이 주문 내역/장바구니 스크린샷들에서 모든 차(Tea) 구매 항목을 추출해 JSON 배열로만 반환하세요.
@@ -1391,24 +1424,77 @@
         });
 
         const selectedModel = document.getElementById('geminiModelSelect')?.value || localStorage.getItem('darok_gemini_model') || 'gemini-flash-latest';
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
+        const discovered = await fetchAvailableGeminiModels(apiKey);
+
+        const attempts = [
+          { ver: 'v1beta', model: selectedModel },
+          { ver: 'v1', model: selectedModel },
+          ...discovered
+        ];
+
+        // Deduplicate attempts
+        const seen = new Set();
+        const uniqueAttempts = attempts.filter(a => {
+          const k = `${a.ver}/${a.model}`;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
         });
 
-        if (!res.ok) {
+        let lastError = '알 수 없는 오류';
+        let data = null;
+        let usedTarget = '';
+
+        for (let i = 0; i < Math.min(uniqueAttempts.length, 10); i++) {
+          const att = uniqueAttempts[i];
+          status.textContent = `모델 자동 연결 시도 중 (${att.ver}/${att.model})...`;
+          const body = { contents: [{ parts }] };
+          if (att.ver === 'v1beta') {
+            body.generationConfig = { responseMimeType: 'application/json' };
+          }
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/${att.ver}/models/${encodeURIComponent(att.model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            }
+          );
+
+          if (res.ok) {
+            data = await res.json();
+            usedTarget = `${att.ver}/${att.model}`;
+            localStorage.setItem('darok_gemini_model', att.model);
+            const modelEl = document.getElementById('geminiModelSelect');
+            if (modelEl) {
+              if (!Array.from(modelEl.options).some(o => o.value === att.model)) {
+                const opt = document.createElement('option');
+                opt.value = att.model;
+                opt.textContent = att.model;
+                modelEl.appendChild(opt);
+              }
+              modelEl.value = att.model;
+            }
+            break;
+          }
+
           let detail = '';
           try {
             const errJson = await res.json();
             detail = errJson?.error?.message ? ` - ${errJson.error.message}` : '';
           } catch (_) {}
-          throw new Error(`API 오류 (${res.status})${detail}`);
+          lastError = `API 오류 (${res.status})${detail}`;
+
+          // If auth/quota error (401/403/429), stop retrying other models
+          if (res.status === 401 || res.status === 403 || res.status === 429) {
+            throw new Error(lastError);
+          }
         }
-        const data = await res.json();
+
+        if (!data) {
+          throw new Error(`${lastError} (사용 가능 모델 목록 ${discovered.length}개 확인됨)`);
+        }
+
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
         const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
         if (!Array.isArray(parsed)) throw new Error('JSON 배열 형식이 아닙니다.');
@@ -1434,7 +1520,7 @@
           });
         });
 
-        status.textContent = `${parsed.length}개 항목을 추출했습니다. 내용을 확인하고 저장하세요.`;
+        status.textContent = `[${usedTarget}] ${parsed.length}개 항목을 추출했습니다. 내용을 확인하고 저장하세요.`;
         renderBatchReview();
       } catch (err) {
         status.textContent = `분석 실패: ${err.message}`;
