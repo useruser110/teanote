@@ -35,12 +35,12 @@
     .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
   </style>
 </head>
-<body class="min-h-screen pb-10">
+<body class="min-h-screen pb-24">
   <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b border-borderWarm">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 cursor-pointer" onclick="closeDetail()">
         <div class="w-9 h-9 rounded-full bg-celadon text-white flex items-center justify-center font-bold">茶</div>
-        <h1 class="text-base sm:text-lg font-bold">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v9</span></h1>
+        <h1 class="text-base sm:text-lg font-bold">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v12</span></h1>
       </div>
       <div class="flex items-center gap-1.5">
         <button type="button" onclick="exportBackup()" class="h-9 px-2.5 rounded-xl border border-borderWarm bg-white text-xs font-medium hover:bg-celadonLight">백업</button>
@@ -58,9 +58,6 @@
       <input id="searchInput" type="search" oninput="renderList()" placeholder="차 이름, 브랜드, 구매처, 메모 검색..."
         class="flex-1 h-10 px-3.5 rounded-xl bg-white border border-borderWarm text-sm" />
       <div class="flex gap-2">
-        <select id="brandFilter" onchange="renderList()" class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-xs sm:text-sm">
-          <option value="ALL">전체 브랜드</option>
-        </select>
         <select id="sortSelect" onchange="renderList()" class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-xs sm:text-sm">
           <option value="recent">최근순</option>
           <option value="name">이름순</option>
@@ -71,7 +68,7 @@
       </div>
     </div>
 
-    <div id="categoryChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+    <div id="brandChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
 
     <div class="flex items-center justify-between text-xs text-muted px-0.5">
       <span id="countLabel">총 0종</span>
@@ -112,7 +109,7 @@
         <div class="grid grid-cols-2 gap-2.5">
           <input id="teaBrandInput" placeholder="브랜드 (미입력 시 미분류)" class="h-10 px-3 rounded-xl border border-borderWarm text-sm" />
           <select id="teaCategoryInput" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-white">
-            <option>홍차(洋)</option><option>홍차(中)</option><option>우롱차</option><option>녹차</option><option>백차</option><option>기타</option>
+            <option>홍차(中)</option><option>홍차(洋)</option><option>우롱차</option><option>녹차</option><option>백차</option><option>기타</option>
           </select>
         </div>
         <div id="initialPurchaseSection" class="pt-2 border-t border-borderWarm grid grid-cols-2 gap-2.5">
@@ -176,7 +173,7 @@
         <div class="grid grid-cols-2 gap-2.5">
           <input type="date" id="tDate" required class="h-10 px-3 rounded-xl border border-borderWarm text-sm" />
           <select id="tRating" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-white">
-            <option value="5">★★★★★ (5)</option><option value="4">★★★★☆ (4)</option><option value="3">★★★☆☆ (3)</option><option value="2">★★☆☆☆ (2)</option><option value="1">★☆☆☆☆ (1)</option>
+            <option value="5">★ 5.0</option><option value="4.5">★ 4.5</option><option value="4">★ 4.0</option><option value="3.5">★ 3.5</option><option value="3">★ 3.0</option><option value="2.5">★ 2.5</option><option value="2">★ 2.0</option><option value="1.5">★ 1.5</option><option value="1">★ 1.0</option><option value="0.5">★ 0.5</option>
           </select>
         </div>
         <textarea id="tMemo" rows="4" required placeholder="향, 수색, 바디감, 여운..." class="w-full p-3 rounded-xl border border-borderWarm text-sm"></textarea>
@@ -264,12 +261,43 @@
     </div>
   </div>
 
-  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-ink text-white text-xs font-medium"></div>
+  <nav id="bottomCategoryNav" class="fixed bottom-0 inset-x-0 z-40 bg-paper/95 backdrop-blur border-t border-borderWarm">
+    <div id="categoryChips" class="max-w-4xl mx-auto px-3 py-2.5 flex gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory"></div>
+  </nav>
+
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-ink text-white text-xs font-medium"></div>
 
   <script>
-    const CATEGORIES = ['전체', '홍차(洋)', '홍차(中)', '우롱차', '녹차', '백차', '기타'];
+    const CATEGORIES = ['전체', '홍차(中)', '홍차(洋)', '우롱차', '녹차', '백차', '기타'];
     const STORAGE_KEY = 'darok_tea_data_v1';
     const FX_KEY = 'darok_fx_rates_v1';
+    const PREFS_KEY = 'darok_last_prefs_v1';
+
+    let lastPrefs = (() => {
+      try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; }
+      catch { return {}; }
+    })();
+    const getLastPref = (key, fallback = '') => (lastPrefs[key] !== undefined && lastPrefs[key] !== null && lastPrefs[key] !== '' ? lastPrefs[key] : fallback);
+    const setLastPref = (key, val) => {
+      if (val === undefined || val === null || val === '') return;
+      lastPrefs[key] = val;
+      localStorage.setItem(PREFS_KEY, JSON.stringify(lastPrefs));
+    };
+    const formatStarRating = (val) => {
+      const n = parseFloat(val);
+      if (!Number.isFinite(n) || n <= 0) return '';
+      const rounded = Math.round(n * 2) / 2;
+      const full = Math.floor(rounded);
+      const half = rounded % 1 >= 0.5 ? 1 : 0;
+      const empty = Math.max(0, 5 - full - half);
+      return `${'★'.repeat(full)}${half ? '⯪' : ''}${'☆'.repeat(empty)} ${rounded.toFixed(1)}`;
+    };
+    const getLatestRating = (t) => {
+      if (!t.tastings?.length) return null;
+      const sorted = [...t.tastings].sort((a,b) => (b.date||'').localeCompare(a.date||''));
+      const r = parseFloat(sorted[0].rating);
+      return Number.isFinite(r) ? Math.round(r * 2) / 2 : null;
+    };
 
     let fxRates = (() => {
       try { return JSON.parse(localStorage.getItem(FX_KEY)) || { USD:1420, JPY:9.3, CNY:196 }; }
@@ -290,6 +318,7 @@
     })();
 
     let selectedCategory = '전체';
+    let selectedBrand = 'ALL';
     let currentTeaId = null;
     let batchImages = [];
     let batchItems = [];
@@ -326,23 +355,32 @@
 
     function renderCategoryChips() {
       document.getElementById('categoryChips').innerHTML = CATEGORIES.map(c =>
-        `<button type="button" onclick="selectedCategory='${c}';renderCategoryChips();renderList();"
-          class="shrink-0 h-8 px-3.5 rounded-full text-xs font-medium border ${c===selectedCategory?'bg-celadon text-white border-celadon':'bg-white text-muted border-borderWarm'}">${c}</button>`
+        `<button type="button" onclick="selectedCategory='${esc(c)}';renderCategoryChips();renderList();"
+          class="snap-start shrink-0 h-9 px-4 rounded-full text-xs font-semibold border transition ${c===selectedCategory?'bg-celadon text-white border-celadon shadow-sm':'bg-white text-muted border-borderWarm hover:border-celadon/50'}">${esc(c)}</button>`
       ).join('');
     }
 
-    function renderBrandFilter() {
-      const sel = document.getElementById('brandFilter');
-      const prev = sel.value;
-      const brands = [...new Set(teas.map(t => (t.brand||'').trim() || '미분류'))].sort();
-      sel.innerHTML = '<option value="ALL">전체 브랜드</option>' + brands.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
-      if (prev === 'ALL' || brands.includes(prev)) sel.value = prev;
+    function selectBrand(brand) {
+      selectedBrand = brand;
+      renderBrandChips();
+      renderList();
+    }
+
+    function renderBrandChips() {
+      const brands = [...new Set(teas.map(t => (t.brand||'').trim() || '미분류'))].sort((a,b) => a.localeCompare(b,'ko'));
+      if (selectedBrand !== 'ALL' && !brands.includes(selectedBrand)) selectedBrand = 'ALL';
+      const items = [{ key:'ALL', label:'전체 브랜드' }, ...brands.map(b => ({ key:b, label:b }))];
+      document.getElementById('brandChips').innerHTML = items.map(it => {
+        const active = it.key === selectedBrand;
+        return `<button type="button" onclick="selectBrand(${JSON.stringify(it.key).replace(/"/g,'&quot;')})"
+          class="shrink-0 h-8 px-3.5 rounded-full text-xs font-medium border transition ${active?'bg-ink text-white border-ink':'bg-white text-muted border-borderWarm hover:border-ink/40'}">${esc(it.label)}</button>`;
+      }).join('');
     }
 
     function renderList() {
-      renderBrandFilter();
+      renderBrandChips();
       const q = (document.getElementById('searchInput').value||'').trim().toLowerCase();
-      const bVal = document.getElementById('brandFilter').value;
+      const bVal = selectedBrand;
       const sort = document.getElementById('sortSelect').value;
 
       let list = teas.filter(t => {
@@ -370,9 +408,13 @@
 
       grid.innerHTML = list.map(t => {
         const p = getLatestPurchase(t);
+        const rating = getLatestRating(t);
         return `<article onclick="openDetail('${t.id}')" class="bg-white rounded-2xl border border-borderWarm p-4 hover:border-celadon cursor-pointer space-y-2">
-          <div class="flex justify-between text-xs"><span class="px-2 py-0.5 rounded-full bg-celadonLight text-celadonDark font-semibold">${esc(t.category)}</span><span class="text-muted">${esc(t.brand||'미분류')}</span></div>
-          <h3 class="font-bold text-base">${esc(t.name)}</h3>
+          <div class="flex justify-between items-center text-xs"><span class="px-2 py-0.5 rounded-full bg-celadonLight text-celadonDark font-semibold">${esc(t.category)}</span><span class="text-muted">${esc(t.brand||'미분류')}</span></div>
+          <div class="flex justify-between items-center gap-2">
+            <h3 class="font-bold text-base truncate">${esc(t.name)}</h3>
+            ${rating !== null ? `<span class="shrink-0 text-xs font-semibold text-accentWarm">★ ${rating.toFixed(1)}</span>` : ''}
+          </div>
           <div class="flex justify-between items-end pt-2 border-t border-borderWarm/60 text-xs">
             <span>${p ? `<b>${esc(formatOriginalPrice(p.price, p.currency))}</b>${p.weight?` · ${p.weight}g`:''}` : '가격 미기록'}</span>
             <span class="text-muted">${p?.openDate ? `개봉 ${p.openDate}` : (p?.date ? `구매 ${p.date}` : '')}</span>
@@ -384,6 +426,7 @@
     function showDetailUI(id) {
       currentTeaId = id;
       document.getElementById('listView').classList.add('hidden');
+      document.getElementById('bottomCategoryNav').classList.add('hidden');
       document.getElementById('detailView').classList.remove('hidden');
       renderDetail();
       window.scrollTo({ top:0 });
@@ -392,6 +435,7 @@
       currentTeaId = null;
       document.getElementById('detailView').classList.add('hidden');
       document.getElementById('listView').classList.remove('hidden');
+      document.getElementById('bottomCategoryNav').classList.remove('hidden');
       renderList();
     }
     function openDetail(id) {
@@ -448,7 +492,7 @@
             <button type="button" onclick="openAddTastingModal()" class="h-8 px-3 rounded-xl bg-celadonLight text-celadonDark text-xs font-semibold">+ 추가</button>
           </div>
           ${tastings.length ? tastings.map(x => `<div class="p-3 rounded-xl bg-paper border border-borderWarm text-xs space-y-1">
-            <div class="flex justify-between"><b>${esc(x.date)} · ${'★'.repeat(x.rating||5)}</b>
+            <div class="flex justify-between"><b>${esc(x.date)} · <span class="text-accentWarm">${esc(formatStarRating(x.rating ?? 5))}</span></b>
               <span class="space-x-2"><button onclick="openEditTastingModal('${x.id}')" class="text-celadon">수정</button><button onclick="deleteTasting('${x.id}')" class="text-red-500">삭제</button></span>
             </div>
             <p class="whitespace-pre-wrap">${esc(x.memo)}</p>
@@ -467,10 +511,10 @@
       document.getElementById('editTeaId').value = '';
       document.getElementById('teaNameInput').value = '';
       document.getElementById('teaBrandInput').value = '';
-      document.getElementById('teaCategoryInput').value = '홍차(洋)';
+      document.getElementById('teaCategoryInput').value = getLastPref('category', '홍차(中)');
       document.getElementById('initialPurchaseSection').classList.remove('hidden');
-      document.getElementById('initDate').value = todayStr();
-      document.getElementById('initOpenDate').value = '';
+      document.getElementById('initDate').value = getLastPref('date', todayStr());
+      document.getElementById('initOpenDate').value = getLastPref('openDate', '');
       document.getElementById('initCurrency').value = 'KRW';
       document.getElementById('initPrice').value = '';
       document.getElementById('initPriceKrw').value = '';
@@ -498,6 +542,7 @@
       const name = document.getElementById('teaNameInput').value.trim();
       const brand = document.getElementById('teaBrandInput').value.trim() || '미분류';
       const category = document.getElementById('teaCategoryInput').value;
+      setLastPref('category', category);
       if (id) {
         const t = teas.find(x => x.id === id);
         if (t) { t.name = name; t.brand = brand; t.category = category; saveTeas(); renderDetail(); showToast('수정됨'); }
@@ -509,8 +554,12 @@
           const cur = document.getElementById('initCurrency').value;
           const pNum = parseFloat(price) || 0;
           const krw = document.getElementById('initPriceKrw').value;
+          const openDateVal = document.getElementById('initOpenDate').value || '';
+          const finalDate = date || todayStr();
+          setLastPref('date', finalDate);
+          if (openDateVal) setLastPref('openDate', openDateVal);
           tea.purchases.push({
-            id: uid('p'), date: date || todayStr(), openDate: document.getElementById('initOpenDate').value || '',
+            id: uid('p'), date: finalDate, openDate: openDateVal,
             currency: cur, price: pNum, priceKrw: krw !== '' ? Math.round(+krw) : calcKrw(pNum, cur),
             weight: document.getElementById('initWeight').value || '',
             vendor: document.getElementById('initVendor').value.trim(),
@@ -529,8 +578,8 @@
 
     function openAddPurchaseModal() {
       document.getElementById('editPurchaseId').value = '';
-      document.getElementById('pDate').value = todayStr();
-      document.getElementById('pOpenDate').value = '';
+      document.getElementById('pDate').value = getLastPref('date', todayStr());
+      document.getElementById('pOpenDate').value = getLastPref('openDate', '');
       document.getElementById('pCurrency').value = 'KRW';
       document.getElementById('pPrice').value = '';
       document.getElementById('pPriceKrw').value = '';
@@ -561,8 +610,12 @@
       const cur = document.getElementById('pCurrency').value;
       const price = parseFloat(document.getElementById('pPrice').value) || 0;
       const krw = document.getElementById('pPriceKrw').value;
+      const pDateVal = document.getElementById('pDate').value;
+      const pOpenDateVal = document.getElementById('pOpenDate').value || '';
+      if (pDateVal) setLastPref('date', pDateVal);
+      if (pOpenDateVal) setLastPref('openDate', pOpenDateVal);
       const obj = {
-        id: pid || uid('p'), date: document.getElementById('pDate').value, openDate: document.getElementById('pOpenDate').value||'',
+        id: pid || uid('p'), date: pDateVal, openDate: pOpenDateVal,
         currency: cur, price, priceKrw: krw !== '' ? Math.round(+krw) : calcKrw(price, cur),
         weight: document.getElementById('pWeight').value || '',
         vendor: document.getElementById('pVendor').value.trim(), memo: document.getElementById('pMemo').value.trim()
@@ -579,7 +632,7 @@
 
     function openAddTastingModal() {
       document.getElementById('editTastingId').value = '';
-      document.getElementById('tDate').value = todayStr();
+      document.getElementById('tDate').value = getLastPref('date', todayStr());
       document.getElementById('tRating').value = '5';
       document.getElementById('tMemo').value = '';
       openModal('tastingModal');
@@ -595,7 +648,9 @@
       e.preventDefault();
       const t = teas.find(x => x.id === currentTeaId); if (!t) return;
       const tid = document.getElementById('editTastingId').value;
-      const obj = { id: tid||uid('t'), date: document.getElementById('tDate').value, rating: +document.getElementById('tRating').value, memo: document.getElementById('tMemo').value.trim() };
+      const tDateVal = document.getElementById('tDate').value;
+      if (tDateVal) setLastPref('date', tDateVal);
+      const obj = { id: tid||uid('t'), date: tDateVal, rating: parseFloat(document.getElementById('tRating').value), memo: document.getElementById('tMemo').value.trim() };
       if (tid) { const i = t.tastings.findIndex(x=>x.id===tid); if (i>=0) t.tastings[i]=obj; }
       else t.tastings.push(obj);
       saveTeas(); closeModal('tastingModal'); renderDetail(); showToast('저장됨');
@@ -814,7 +869,7 @@
     }
 
     function addEmptyBatchRow() {
-      batchItems.push({ id:uid('row'), selected:true, matchTeaId:'', name:'', brand:'', category:'기타', date:todayStr(), openDate:'', currency:'KRW', price:'', priceKrw:'', weight:'', vendor:'', memo:'' });
+      batchItems.push({ id:uid('row'), selected:true, matchTeaId:'', name:'', brand:'', category:getLastPref('category','기타'), date:getLastPref('date',todayStr()), openDate:getLastPref('openDate',''), currency:'KRW', price:'', priceKrw:'', weight:'', vendor:'', memo:'' });
       renderBatchReview();
     }
 
