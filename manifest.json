@@ -1,8 +1,9 @@
 {
   "name": "다록 (茶錄) - 차 기록장",
   "short_name": "다록",
-  "description": "나만의 차(Tea) 컬렉션, 구매 이력, 시음 기록을 관리하는 오프라인 우선 웹 앱",
-  "start_url": "./index.html",
+  "description": "차 컬렉션, 구매 이력, 시음 기록을 관리하는 PWA",
+  "start_url": "./?v=7",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#FAF8F4",
   "theme_color": "#4E6B5C",
