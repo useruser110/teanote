@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#4E6B5C"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#EBF0EC" stroke-opacity="0.35" stroke-width="10"/>
+  <text x="256" y="335" font-family="Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="250" font-weight="700" fill="#FFFFFF" text-anchor="middle">茶</text>
+</svg>

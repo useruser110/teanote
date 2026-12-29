@@ -1,0 +1,17 @@
+{
+  "name": "다록 (茶錄) - 차 기록장",
+  "short_name": "다록",
+  "description": "나만의 차(Tea) 컬렉션, 구매 이력, 시음 기록을 관리하는 오프라인 우선 웹 앱",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#4E6B5C",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
