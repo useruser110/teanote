@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>다록 (茶錄) - 차 기록장</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF8F4',
+            card: '#FFFFFF',
+            ink: '#2C2A26',
+            muted: '#7A756B',
+            celadon: '#4E6B5C',
+            celadonLight: '#EBF0EC',
+            celadonDark: '#3B5246',
+            borderWarm: '#E6E1D6',
+            accentWarm: '#B87A4B'
+          },
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Noto Sans KR', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF8F4;
+      color: #2C2A26;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .safe-pb {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen safe-pb">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b border-borderWarm">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="closeDetail()">
+        <div class="w-9 h-9 rounded-full bg-celadon text-white flex items-center justify-center shrink-0 text-sm font-bold shadow-sm">茶</div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-ink leading-tight">다록 (茶錄)</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Backup Export -->
+        <button type="button" onclick="exportBackup()" title="JSON 백업 내보내기"
+          class="h-10 px-2.5 sm:px-3 rounded-xl border border-borderWarm bg-white text-ink hover:bg-celadonLight transition flex items-center justify-center gap-1 text-xs sm:text-sm font-medium">
+          <svg class="w-4 h-4 text-celadon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span class="hidden sm:inline">백업</span>
+        </button>
+
+        <!-- Backup Import -->
+        <label title="JSON 백업 복원"
+          class="h-10 px-2.5 sm:px-3 rounded-xl border border-borderWarm bg-white text-ink hover:bg-celadonLight transition flex items-center justify-center gap-1 text-xs sm:text-sm font-medium cursor-pointer">
+          <svg class="w-4 h-4 text-celadon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+          <span class="hidden sm:inline">복원</span>
+          <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden" onchange="handleImportJson(event)" />
+        </label>
+
+        <!-- Screenshot Batch Import -->
+        <button type="button" onclick="openBatchModal()"
+          class="h-10 px-2.5 sm:px-3.5 rounded-xl border border-celadon/30 bg-celadonLight text-celadonDark hover:bg-celadon hover:text-white transition flex items-center justify-center gap-1 text-xs sm:text-sm font-semibold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          <span class="sm:hidden">스샷</span>
+          <span class="hidden sm:inline">스크린샷 일괄 등록</span>
+        </button>
+
+        <!-- Add Tea -->
+        <button type="button" onclick="openAddTeaModal()"
+          class="h-10 px-3 sm:px-4 rounded-xl bg-celadon text-white hover:bg-celadonDark transition flex items-center justify-center gap-1 text-xs sm:text-sm font-semibold shadow-sm">
+          <span>+ 차 등록</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main List View -->
+  <main id="listView" class="max-w-4xl mx-auto px-4 pt-4 space-y-4">
+    <!-- Search & Sort Controls -->
+    <div class="flex flex-col sm:flex-row gap-2.5">
+      <div class="relative flex-1">
+        <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input
+          type="search"
+          id="searchInput"
+          oninput="renderList()"
+          placeholder="차 이름, 브랜드, 구매처, 메모 검색..."
+          class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-borderWarm text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-celadon/30 focus:border-celadon transition"
+        />
+      </div>
+
+      <div class="flex gap-2">
+        <select
+          id="brandFilter"
+          onchange="renderList()"
+          class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-xs sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-celadon/30 focus:border-celadon min-w-[110px]"
+        >
+          <option value="ALL">전체 브랜드</option>
+        </select>
+
+        <select
+          id="sortSelect"
+          onchange="renderList()"
+          class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-xs sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-celadon/30 focus:border-celadon flex-1 sm:flex-none"
+        >
+          <option value="recent">최근순 (개봉/구매일)</option>
+          <option value="name">이름순</option>
+          <option value="brand">브랜드순</option>
+          <option value="priceDesc">가격 높은순</option>
+          <option value="priceAsc">가격 낮은순</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Category Chips -->
+    <div id="categoryChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+    <!-- Summary Strip -->
+    <div class="flex items-center justify-between text-xs text-muted px-0.5">
+      <span id="countLabel">총 0종의 차</span>
+      <button type="button" onclick="openFxModal()" class="text-celadon hover:underline font-medium">
+        환율 설정
+      </button>
+    </div>
+
+    <!-- Tea Grid -->
+    <div id="teaGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-borderWarm">
+      <p class="text-muted text-sm mb-3">조건에 맞는 차 기록이 없습니다.</p>
+      <button type="button" onclick="openAddTeaModal()" class="px-4 py-2 rounded-xl bg-celadon text-white text-sm font-semibold">
+        + 첫 차 등록하기
+      </button>
+    </div>
+  </main>
+
+  <!-- Detail View -->
+  <section id="detailView" class="hidden max-w-4xl mx-auto px-4 pt-4 space-y-5">
+    <div class="flex items-center justify-between">
+      <button type="button" onclick="closeDetail()" class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm font-medium text-ink hover:bg-celadonLight transition flex items-center gap-1.5">
+        <span>← 목록으로</span>
+      </button>
+      <div class="flex gap-2">
+        <button type="button" onclick="openEditTeaModal()" class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-xs sm:text-sm font-medium text-ink hover:bg-celadonLight transition">
+          차 수정
+        </button>
+        <button type="button" onclick="deleteCurrentTea()" class="h-10 px-3 rounded-xl bg-white border border-red-200 text-xs sm:text-sm font-medium text-red-600 hover:bg-red-50 transition">
+          삭제
+        </button>
+      </div>
+    </div>
+
+    <div id="detailContent" class="space-y-5"></div>
+  </section>
+
+  <!-- Modal: Add/Edit Tea -->
+  <div id="teaModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-borderWarm px-5 py-4 flex items-center justify-between">
+        <h2 id="teaModalTitle" class="text-base font-bold">새 차 등록</h2>
+        <button type="button" onclick="closeModal('teaModal')" class="w-8 h-8 rounded-lg hover:bg-paper text-muted text-lg">✕</button>
+      </div>
+      <form id="teaForm" onsubmit="saveTeaForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="editTeaId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-muted mb-1">차 이름 *</label>
+            <input type="text" id="teaNameInput" required placeholder="예: 마르코 폴로"
+              class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm focus:outline-none focus:ring-2 focus:ring-celadon/30 focus:border-celadon" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">브랜드 (미입력 시 미분류)</label>
+            <input type="text" id="teaBrandInput" placeholder="예: 마리아쥬 프레르"
+              class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm focus:outline-none focus:ring-2 focus:ring-celadon/30 focus:border-celadon" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">카테고리 *</label>
+            <select id="teaCategoryInput" class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm bg-white focus:outline-none focus:ring-2 focus:ring-celadon/30 focus:border-celadon">
+              <option value="홍차(洋)">홍차(洋)</option>
+              <option value="홍차(中)">홍차(中)</option>
+              <option value="우롱차">우롱차</option>
+              <option value="녹차">녹차</option>
+              <option value="백차">백차</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Initial Purchase Section (only shown when adding new tea) -->
+        <div id="initialPurchaseSection" class="pt-3 border-t border-borderWarm space-y-3.5">
+          <h3 class="text-xs font-bold text-celadon uppercase tracking-wider">첫 구매 이력 (선택)</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">구매일</label>
+              <input type="date" id="initDate" class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">개봉일자 (선택)</label>
+              <input type="date" id="initOpenDate" class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">통화</label>
+              <select id="initCurrency" onchange="updateKrwPreview('init')" class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm bg-white">
+                <option value="KRW">KRW (원)</option>
+                <option value="USD">USD ($)</option>
+                <option value="JPY">JPY (¥)</option>
+                <option value="CNY">CNY (¥)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">가격</label>
+              <input type="number" step="0.01" id="initPrice" oninput="updateKrwPreview('init')" placeholder="0"
+                class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">원화 환산 (직접 수정 가능)</label>
+              <input type="number" id="initPriceKrw" placeholder="자동 계산"
+                class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm bg-paper" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">중량 (g, 선택)</label>
+              <input type="number" step="0.1" id="initWeight" placeholder="예: 100"
+                class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-muted mb-1">구매처</label>
+              <input type="text" id="initVendor" placeholder="예: 공식 온라인몰, 직구"
+                class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-muted mb-1">구매 메모</label>
+              <textarea id="initMemo" rows="2" placeholder="예: 틴케이스 포함, 세일가 구매 등"
+                class="w-full p-3 rounded-xl border border-borderWarm text-sm resize-none"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('teaModal')" class="flex-1 h-11 rounded-xl border border-borderWarm text-sm font-medium text-ink">취소</button>
+          <button type="submit" class="flex-1 h-11 rounded-xl bg-celadon text-white text-sm font-semibold hover:bg-celadonDark">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Purchase -->
+  <div id="purchaseModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-borderWarm px-5 py-4 flex items-center justify-between">
+        <h2 id="purchaseModalTitle" class="text-base font-bold">구매 이력 추가</h2>
+        <button type="button" onclick="closeModal('purchaseModal')" class="w-8 h-8 rounded-lg hover:bg-paper text-muted text-lg">✕</button>
+      </div>
+      <form onsubmit="savePurchaseForm(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="editPurchaseId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">구매일 *</label>
+            <input type="date" id="pDate" required class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">개봉일자 (선택)</label>
+            <input type="date" id="pOpenDate" class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">통화</label>
+            <select id="pCurrency" onchange="updateKrwPreview('p')" class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm bg-white">
+              <option value="KRW">KRW (원)</option>
+              <option value="USD">USD ($)</option>
+              <option value="JPY">JPY (¥)</option>
+              <option value="CNY">CNY (¥)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">가격 *</label>
+            <input type="number" step="0.01" id="pPrice" required oninput="updateKrwPreview('p')" placeholder="0"
+              class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">원화 환산 (직접 수정 가능)</label>
+            <input type="number" id="pPriceKrw" placeholder="자동 계산"
+              class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm bg-paper" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">중량 (g, 선택)</label>
+            <input type="number" step="0.1" id="pWeight" placeholder="예: 50"
+              class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-muted mb-1">구매처</label>
+            <input type="text" id="pVendor" placeholder="예: 라쿠텐, 공식몰"
+              class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-muted mb-1">구매 메모</label>
+            <textarea id="pMemo" rows="2" placeholder="예: 리필 봉투, 보관 상태, 할인 내역 등"
+              class="w-full p-3 rounded-xl border border-borderWarm text-sm resize-none"></textarea>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('purchaseModal')" class="flex-1 h-11 rounded-xl border border-borderWarm text-sm font-medium">취소</button>
+          <button type="submit" class="flex-1 h-11 rounded-xl bg-celadon text-white text-sm font-semibold hover:bg-celadonDark">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Tasting Note -->
+  <div id="tastingModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-xl">
+      <div class="border-b border-borderWarm px-5 py-4 flex items-center justify-between">
+        <h2 id="tastingModalTitle" class="text-base font-bold">시음 기록 추가</h2>
+        <button type="button" onclick="closeModal('tastingModal')" class="w-8 h-8 rounded-lg hover:bg-paper text-muted text-lg">✕</button>
+      </div>
+      <form onsubmit="saveTastingForm(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="editTastingId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">시음일 *</label>
+            <input type="date" id="tDate" required class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">별점</label>
+            <select id="tRating" class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm bg-white">
+              <option value="5">★★★★★ (5)</option>
+              <option value="4">★★★★☆ (4)</option>
+              <option value="3">★★★☆☆ (3)</option>
+              <option value="2">★★☆☆☆ (2)</option>
+              <option value="1">★☆☆☆☆ (1)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1">시음 메모 *</label>
+          <textarea id="tMemo" rows="4" required placeholder="향, 수색, 바디감, 여운, 우림 조건 등을 자유롭게 기록하세요."
+            class="w-full p-3 rounded-xl border border-borderWarm text-sm resize-none"></textarea>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('tastingModal')" class="flex-1 h-11 rounded-xl border border-borderWarm text-sm font-medium">취소</button>
+          <button type="submit" class="flex-1 h-11 rounded-xl bg-celadon text-white text-sm font-semibold hover:bg-celadonDark">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: FX Settings -->
+  <div id="fxModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl">
+      <div class="border-b border-borderWarm px-5 py-4 flex items-center justify-between">
+        <h2 class="text-base font-bold">기준 환율 설정 (KRW)</h2>
+        <button type="button" onclick="closeModal('fxModal')" class="w-8 h-8 rounded-lg hover:bg-paper text-muted text-lg">✕</button>
+      </div>
+      <form onsubmit="saveFxForm(event)" class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1">1 USD = ? KRW</label>
+          <input type="number" step="0.1" id="fxUSD" required class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1">1 JPY = ? KRW</label>
+          <input type="number" step="0.01" id="fxJPY" required class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1">1 CNY = ? KRW</label>
+          <input type="number" step="0.1" id="fxCNY" required class="w-full h-11 px-3 rounded-xl border border-borderWarm text-sm" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('fxModal')" class="flex-1 h-11 rounded-xl border border-borderWarm text-sm font-medium">취소</button>
+          <button type="submit" class="flex-1 h-11 rounded-xl bg-celadon text-white text-sm font-semibold">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: JSON Import Confirm -->
+  <div id="importConfirmModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
+      <h2 class="text-base font-bold">백업 데이터 복원</h2>
+      <p id="importConfirmText" class="text-sm text-muted leading-relaxed"></p>
+      <div class="space-y-2">
+        <button type="button" onclick="applyImportedData('merge')" class="w-full h-11 rounded-xl bg-celadon text-white text-sm font-semibold hover:bg-celadonDark">
+          기존 데이터에 병합 (Merge)
+        </button>
+        <button type="button" onclick="applyImportedData('replace')" class="w-full h-11 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm font-semibold hover:bg-red-100">
+          기존 데이터 덮어쓰기 (Replace)
+        </button>
+        <button type="button" onclick="closeModal('importConfirmModal')" class="w-full h-10 rounded-xl border border-borderWarm text-sm font-medium text-muted">
+          취소
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Multi-Screenshot Batch Import -->
+  <div id="batchModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-4xl rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[94vh] flex flex-col">
+      <div class="border-b border-borderWarm px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-bold">스크린샷 일괄 등록 (Gemini AI)</h2>
+          <p class="text-xs text-muted">주문 내역 이미지를 여러 장 올리거나 붙여넣기(Ctrl+V)하세요.</p>
+        </div>
+        <button type="button" onclick="closeModal('batchModal')" class="w-8 h-8 rounded-lg hover:bg-paper text-muted text-lg">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- API Key Input -->
+        <div class="bg-paper border border-borderWarm rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-2">
+          <label class="text-xs font-semibold text-muted shrink-0">Gemini API 키:</label>
+          <input type="password" id="geminiApiKey" placeholder="AIza... (브라우저에만 저장됨)"
+            onchange="localStorage.setItem('darok_gemini_key', this.value.trim())"
+            class="flex-1 h-9 px-3 rounded-lg border border-borderWarm bg-white text-xs" />
+        </div>
+
+        <!-- Dropzone -->
+        <div id="dropzone"
+          ondragover="event.preventDefault(); this.classList.add('border-celadon','bg-celadonLight/40')"
+          ondragleave="this.classList.remove('border-celadon','bg-celadonLight/40')"
+          ondrop="handleBatchDrop(event)"
+          class="border-2 border-dashed border-borderWarm rounded-2xl p-6 text-center transition">
+          <input type="file" id="batchFileInput" accept="image/*" multiple class="hidden" onchange="handleBatchFiles(this.files)" />
+          <p class="text-sm font-medium text-ink mb-1">여기에 이미지를 끌어다 놓거나 붙여넣기(Ctrl+V)</p>
+          <p class="text-xs text-muted mb-3">장바구니·주문 완료 화면 여러 장을 동시에 선택할 수 있습니다.</p>
+          <button type="button" onclick="document.getElementById('batchFileInput').click()"
+            class="h-10 px-4 rounded-xl bg-celadonLight text-celadonDark text-xs font-semibold hover:bg-celadon hover:text-white transition">
+            이미지 선택하기
+          </button>
+        </div>
+
+        <!-- Thumbnails -->
+        <div id="batchThumbs" class="flex flex-wrap gap-2"></div>
+
+        <!-- Analyze Button -->
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="addEmptyBatchRow()" class="h-10 px-3 rounded-xl border border-borderWarm text-xs font-medium hover:bg-paper">
+            + 빈 행 수동 추가
+          </button>
+          <button type="button" id="analyzeBtn" onclick="analyzeScreenshots()"
+            class="h-10 px-5 rounded-xl bg-celadon text-white text-xs sm:text-sm font-semibold hover:bg-celadonDark disabled:opacity-50">
+            AI로 항목 추출하기
+          </button>
+        </div>
+
+        <p id="batchStatus" class="text-xs text-muted hidden"></p>
+
+        <!-- Review Rows -->
+        <div id="batchReviewWrap" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-ink">추출 결과 검토 및 수정</h3>
+            <span id="batchCountLabel" class="text-xs text-celadon font-semibold"></span>
+          </div>
+          <div id="batchReviewList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <div class="border-t border-borderWarm px-5 py-3 flex items-center justify-end gap-2 shrink-0 bg-paper rounded-b-2xl">
+        <button type="button" onclick="closeModal('batchModal')" class="h-10 px-4 rounded-xl border border-borderWarm bg-white text-sm font-medium">닫기</button>
+        <button type="button" id="saveBatchBtn" onclick="saveBatchItems()"
+          class="h-10 px-5 rounded-xl bg-celadon text-white text-sm font-semibold hover:bg-celadonDark disabled:opacity-50">
+          선택 항목 일괄 등록
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-ink text-white text-xs sm:text-sm font-medium shadow-lg"></div>
+
+  <script>
+    const CATEGORIES = ['전체', '홍차(洋)', '홍차(中)', '우롱차', '녹차', '백차', '기타'];
+    const STORAGE_KEY = 'darok_tea_data_v1';
+    const FX_KEY = 'darok_fx_rates_v1';
+
+    let fxRates = loadFxRates();
+    let teas = loadTeas();
+    let selectedCategory = '전체';
+    let currentTeaId = null;
+    let pendingImportData = null;
+    let batchImages = [];
+    let batchItems = [];
+
+    function loadFxRates() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(FX_KEY));
+        if (saved && saved.USD && saved.JPY && saved.CNY) return saved;
+      } catch (e) {}
+      return { USD: 1380, JPY: 9.2, CNY: 192 };
+    }
+
+    function saveFxRates() {
+      localStorage.setItem(FX_KEY, JSON.stringify(fxRates));
+    }
+
+    function defaultSampleTeas() {
+      return [
+        {
+          id: 'tea_sample_1',
+          name: '마르코 폴로',
+          brand: '마리아쥬 프레르',
+          category: '홍차(洋)',
+          purchases: [
+            {
+              id: 'p_sample_1',
+              date: '2026-11-10',
+              openDate: '2026-11-15',
+              currency: 'JPY',
+              price: 3888,
+              priceKrw: 35770,
+              weight: 100,
+              vendor: '긴자 본점',
+              memo: '클래식 틴케이스 포함'
+            }
+          ],
+          tastings: [
+            {
+              id: 't_sample_1',
+              date: '2026-11-16',
+              rating: 5,
+              memo: '달콤한 베리와 꽃향이 입안 가득 퍼짐. 95도 3분 우림이 깔끔.'
+            }
+          ]
+        },
+        {
+          id: 'tea_sample_2',
+          name: '모모 우롱',
+          brand: '루피시아',
+          category: '우롱차',
+          purchases: [
+            {
+              id: 'p_sample_2',
+              date: '2026-12-01',
+              openDate: '',
+              currency: 'KRW',
+              price: 16500,
+              priceKrw: 16500,
+              weight: 50,
+              vendor: '공식 온라인몰',
+              memo: '봉투 리필팩 구매'
+            }
+          ],
+          tastings: []
+        },
+        {
+          id: 'tea_sample_3',
+          name: '기문 특급',
+          brand: '미분류',
+          category: '홍차(中)',
+          purchases: [
+            {
+              id: 'p_sample_3',
+              date: '2026-10-20',
+              openDate: '2026-10-25',
+              currency: 'CNY',
+              price: 120,
+              priceKrw: 23040,
+              weight: 50,
+              vendor: '타오바오 직구',
+              memo: ''
+            }
+          ],
+          tastings: [
+            {
+              id: 't_sample_3',
+              date: '2026-10-28',
+              rating: 4,
+              memo: '은은한 난꽃향과 훈연미의 균형이 좋음.'
+            }
+          ]
+        }
+      ];
+    }
+
+    function loadTeas() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      const samples = defaultSampleTeas();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
+      return samples;
+    }
+
+    function saveTeas() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(teas));
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function calcKrw(price, currency) {
+      const num = parseFloat(price) || 0;
+      if (currency === 'KRW') return Math.round(num);
+      const rate = fxRates[currency] || 1;
+      return Math.round(num * rate);
+    }
+
+    function formatCurrency(price, currency) {
+      const num = Number(price) || 0;
+      if (currency === 'KRW') return `${Math.round(num).toLocaleString()}원`;
+      const symbols = { USD: '$', JPY: '¥', CNY: '¥' };
+      return `${currency} ${symbols[currency] || ''}${num.toLocaleString()}`;
+    }
+
+    function getLatestPurchase(tea) {
+      if (!tea.purchases || tea.purchases.length === 0) return null;
+      return [...tea.purchases].sort((a, b) => {
+        const da = a.openDate || a.date || '';
+        const db = b.openDate || b.date || '';
+        return db.localeCompare(da);
+      })[0];
+    }
+
+    function getEffectiveDate(tea) {
+      const latest = getLatestPurchase(tea);
+      if (!latest) return '';
+      return latest.openDate || latest.date || '';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderCategoryChips() {
+      const wrap = document.getElementById('categoryChips');
+      wrap.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === selectedCategory;
+        return `<button type="button" onclick="selectCategory('${cat}')"
+          class="shrink-0 h-9 px-3.5 rounded-full text-xs sm:text-sm font-medium transition border ${
+            active
+              ? 'bg-celadon text-white border-celadon shadow-sm'
+              : 'bg-white text-muted border-borderWarm hover:bg-celadonLight hover:text-ink'
+          }">${cat}</button>`;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryChips();
+      renderList();
+    }
+
+    function renderBrandFilter() {
+      const select = document.getElementById('brandFilter');
+      const prev = select.value;
+      const brands = Array.from(new Set(teas.map(t => (t.brand && t.brand.trim()) ? t.brand.trim() : '미분류'))).sort();
+      select.innerHTML = `<option value="ALL">전체 브랜드</option>` + brands.map(b =>
+        `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`
+      ).join('');
+      if (prev && (prev === 'ALL' || brands.includes(prev))) {
+        select.value = prev;
+      }
+    }
+
+    function renderList() {
+      renderBrandFilter();
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const brandVal = document.getElementById('brandFilter').value;
+      const sortVal = document.getElementById('sortSelect').value;
+
+      let filtered = teas.filter(tea => {
+        if (selectedCategory !== '전체' && tea.category !== selectedCategory) return false;
+        const b = (tea.brand && tea.brand.trim()) ? tea.brand.trim() : '미분류';
+        if (brandVal !== 'ALL' && b !== brandVal) return false;
+        if (!q) return true;
+        const haystack = [
+          tea.name,
+          b,
+          tea.category,
+          ...(tea.purchases || []).map(p => `${p.vendor || ''} ${p.memo || ''}`)
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      filtered.sort((a, b) => {
+        if (sortVal === 'name') return (a.name || '').localeCompare(b.name || '', 'ko');
+        if (sortVal === 'brand') return (a.brand || '미분류').localeCompare(b.brand || '미분류', 'ko');
+        if (sortVal === 'priceDesc') {
+          const pa = getLatestPurchase(a)?.priceKrw || 0;
+          const pb = getLatestPurchase(b)?.priceKrw || 0;
+          return pb - pa;
+        }
+        if (sortVal === 'priceAsc') {
+          const pa = getLatestPurchase(a)?.priceKrw || 0;
+          const pb = getLatestPurchase(b)?.priceKrw || 0;
+          return pa - pb;
+        }
+        return getEffectiveDate(b).localeCompare(getEffectiveDate(a));
+      });
+
+      document.getElementById('countLabel').textContent = `총 ${filtered.length}종의 차`;
+      const grid = document.getElementById('teaGrid');
+      const empty = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(tea => {
+        const latest = getLatestPurchase(tea);
+        const brandLabel = (tea.brand && tea.brand.trim()) ? tea.brand.trim() : '미분류';
+        let dateBadge = '';
+        if (latest) {
+          if (latest.openDate) {
+            dateBadge = `<span class="text-xs text-celadonDark font-semibold">개봉 ${escapeHtml(latest.openDate)}</span>`;
+          } else if (latest.date) {
+            dateBadge = `<span class="text-xs text-muted">구매 ${escapeHtml(latest.date)}</span>`;
+          }
+        }
+        const weightBadge = (latest && latest.weight)
+          ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-paper border border-borderWarm text-muted font-medium">${Number(latest.weight)}g</span>`
+          : '';
+        let priceHtml = '<span class="text-xs text-muted">가격 미기록</span>';
+        if (latest && (latest.priceKrw || latest.price)) {
+          const krw = latest.priceKrw || calcKrw(latest.price, latest.currency);
+          priceHtml = `<span class="text-sm font-bold text-ink">${Math.round(krw).toLocaleString()}원</span>` +
+            (latest.currency !== 'KRW'
+              ? ` <span class="text-xs text-muted">(${escapeHtml(formatCurrency(latest.price, latest.currency))})</span>`
+              : '');
+        }
+        const tastingCount = (tea.tastings || []).length;
+
+        return `
+          <article onclick="openDetail('${tea.id}')"
+            class="bg-white rounded-2xl border border-borderWarm p-4 hover:border-celadon/50 hover:shadow-sm transition cursor-pointer flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-celadonLight text-celadonDark font-semibold">${escapeHtml(tea.category)}</span>
+                <span class="text-xs text-muted truncate">${escapeHtml(brandLabel)}</span>
+              </div>
+              <h3 class="text-base font-bold text-ink leading-snug">${escapeHtml(tea.name)}</h3>
+              <div class="flex items-center flex-wrap gap-2">
+                ${dateBadge}
+                ${weightBadge}
+              </div>
+            </div>
+            <div class="flex items-end justify-between pt-2 border-t border-borderWarm/60">
+              <div>${priceHtml}</div>
+              <span class="text-xs text-muted">시음 ${tastingCount}회</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openDetail(id) {
+      currentTeaId = id;
+      document.getElementById('listView').classList.add('hidden');
+      document.getElementById('detailView').classList.remove('hidden');
+      renderDetail();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function closeDetail() {
+      currentTeaId = null;
+      document.getElementById('detailView').classList.add('hidden');
+      document.getElementById('listView').classList.remove('hidden');
+      renderList();
+    }
+
+    function renderDetail() {
+      const tea = teas.find(t => t.id === currentTeaId);
+      if (!tea) return closeDetail();
+
+      const brandLabel = (tea.brand && tea.brand.trim()) ? tea.brand.trim() : '미분류';
+      const purchases = [...(tea.purchases || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const tastings = [...(tea.tastings || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const purchaseHtml = purchases.length === 0
+        ? `<p class="text-xs text-muted py-4 text-center bg-paper rounded-xl">등록된 구매 이력이 없습니다.</p>`
+        : purchases.map((p, idx) => {
+            const krw = p.priceKrw || calcKrw(p.price, p.currency);
+            const openBadge = p.openDate
+              ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-celadonLight text-celadonDark font-semibold">개봉 ${escapeHtml(p.openDate)}</span>`
+              : `<span class="text-[11px] px-2 py-0.5 rounded-full bg-paper border border-borderWarm text-muted">미개봉</span>`;
+            const weightBadge = p.weight
+              ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-paper border border-borderWarm text-ink font-medium">${Number(p.weight)}g</span>`
+              : '';
+            const unitPriceHtml = (p.weight && Number(p.weight) > 0 && krw > 0)
+              ? `<span class="text-xs text-muted">(100g당 ${Math.round((krw / Number(p.weight)) * 100).toLocaleString()}원)</span>`
+              : '';
+            let diffHtml = '';
+            if (idx < purchases.length - 1) {
+              const prevKrw = purchases[idx + 1].priceKrw || calcKrw(purchases[idx + 1].price, purchases[idx + 1].currency);
+              const diff = krw - prevKrw;
+              if (diff > 0) diffHtml = `<span class="text-[11px] text-red-600 font-medium">▲${diff.toLocaleString()}원</span>`;
+              else if (diff < 0) diffHtml = `<span class="text-[11px] text-blue-600 font-medium">▼${Math.abs(diff).toLocaleString()}원</span>`;
+            }
+
+            return `
+              <div class="p-3.5 rounded-xl bg-paper border border-borderWarm space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center flex-wrap gap-1.5">
+                    <span class="text-xs font-bold text-ink">구매 ${escapeHtml(p.date || '-')}</span>
+                    ${openBadge}
+                    ${weightBadge}
+                  </div>
+                  <div class="flex gap-1.5 shrink-0">
+                    <button type="button" onclick="openEditPurchaseModal('${p.id}')" class="text-xs text-celadon hover:underline">수정</button>
+                    <button type="button" onclick="deletePurchase('${p.id}')" class="text-xs text-red-500 hover:underline">삭제</button>
+                  </div>
+                </div>
+                <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+                  <span class="text-sm font-bold text-ink">${Math.round(krw).toLocaleString()}원</span>
+                  ${p.currency !== 'KRW' ? `<span class="text-xs text-muted">(${escapeHtml(formatCurrency(p.price, p.currency))})</span>` : ''}
+                  ${unitPriceHtml}
+                  ${diffHtml}
+                </div>
+                ${p.vendor ? `<div class="text-xs text-muted">구매처: ${escapeHtml(p.vendor)}</div>` : ''}
+                ${p.memo ? `<div class="text-xs text-ink bg-white border border-borderWarm rounded-lg px-3 py-2 whitespace-pre-wrap">${escapeHtml(p.memo)}</div>` : ''}
+              </div>
+            `;
+          }).join('');
+
+      const tastingHtml = tastings.length === 0
+        ? `<p class="text-xs text-muted py-4 text-center bg-paper rounded-xl">등록된 시음 기록이 없습니다.</p>`
+        : tastings.map(t => `
+            <div class="p-3.5 rounded-xl bg-paper border border-borderWarm space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-ink">${escapeHtml(t.date)}</span>
+                  <span class="text-xs text-accentWarm tracking-tight">${'★'.repeat(Number(t.rating) || 0)}${'☆'.repeat(Math.max(0, 5 - (Number(t.rating) || 0)))}</span>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                  <button type="button" onclick="openEditTastingModal('${t.id}')" class="text-xs text-celadon hover:underline">수정</button>
+                  <button type="button" onclick="deleteTasting('${t.id}')" class="text-xs text-red-500 hover:underline">삭제</button>
+                </div>
+              </div>
+              <p class="text-sm text-ink whitespace-pre-wrap leading-relaxed">${escapeHtml(t.memo)}</p>
+            </div>
+          `).join('');
+
+      document.getElementById('detailContent').innerHTML = `
+        <div class="bg-white rounded-2xl border border-borderWarm p-5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-celadonLight text-celadonDark font-semibold">${escapeHtml(tea.category)}</span>
+            <span class="text-xs text-muted font-medium">${escapeHtml(brandLabel)}</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-ink">${escapeHtml(tea.name)}</h2>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-borderWarm p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-ink">구매 이력 (${purchases.length})</h3>
+            <button type="button" onclick="openAddPurchaseModal()" class="h-9 px-3 rounded-xl bg-celadonLight text-celadonDark text-xs font-semibold hover:bg-celadon hover:text-white transition">
+              + 구매 기록 추가
+            </button>
+          </div>
+          <div class="space-y-2.5">${purchaseHtml}</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-borderWarm p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-ink">시음 기록 (${tastings.length})</h3>
+            <button type="button" onclick="openAddTastingModal()" class="h-9 px-3 rounded-xl bg-celadonLight text-celadonDark text-xs font-semibold hover:bg-celadon hover:text-white transition">
+              + 시음 기록 추가
+            </button>
+          </div>
+          <div class="space-y-2.5">${tastingHtml}</div>
+        </div>
+      `;
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function updateKrwPreview(prefix) {
+      const currency = document.getElementById(prefix + 'Currency').value;
+      const price = document.getElementById(prefix + 'Price').value;
+      if (price === '') {
+        document.getElementById(prefix + 'PriceKrw').value = '';
+        return;
+      }
+      document.getElementById(prefix + 'PriceKrw').value = calcKrw(price, currency);
+    }
+
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    // Tea CRUD
+    function openAddTeaModal() {
+      document.getElementById('teaModalTitle').textContent = '새 차 등록';
+      document.getElementById('editTeaId').value = '';
+      document.getElementById('teaNameInput').value = '';
+      document.getElementById('teaBrandInput').value = '';
+      document.getElementById('teaCategoryInput').value = '홍차(洋)';
+      document.getElementById('initialPurchaseSection').classList.remove('hidden');
+      document.getElementById('initDate').value = todayStr();
+      document.getElementById('initOpenDate').value = '';
+      document.getElementById('initCurrency').value = 'KRW';
+      document.getElementById('initPrice').value = '';
+      document.getElementById('initPriceKrw').value = '';
+      document.getElementById('initWeight').value = '';
+      document.getElementById('initVendor').value = '';
+      document.getElementById('initMemo').value = '';
+      openModal('teaModal');
+    }
+
+    function openEditTeaModal() {
+      const tea = teas.find(t => t.id === currentTeaId);
+      if (!tea) return;
+      document.getElementById('teaModalTitle').textContent = '차 정보 수정';
+      document.getElementById('editTeaId').value = tea.id;
+      document.getElementById('teaNameInput').value = tea.name || '';
+      document.getElementById('teaBrandInput').value = tea.brand === '미분류' ? '' : (tea.brand || '');
+      document.getElementById('teaCategoryInput').value = tea.category || '기타';
+      document.getElementById('initialPurchaseSection').classList.add('hidden');
+      openModal('teaModal');
+    }
+
+    function saveTeaForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('editTeaId').value;
+      const name = document.getElementById('teaNameInput').value.trim();
+      const brand = document.getElementById('teaBrandInput').value.trim() || '미분류';
+      const category = document.getElementById('teaCategoryInput').value;
+
+      if (id) {
+        const tea = teas.find(t => t.id === id);
+        if (tea) {
+          tea.name = name;
+          tea.brand = brand;
+          tea.category = category;
+          saveTeas();
+          renderDetail();
+          showToast('차 정보를 수정했습니다.');
+        }
+      } else {
+        const newTea = {
+          id: uid('tea'),
+          name,
+          brand,
+          category,
+          purchases: [],
+          tastings: []
+        };
+        const initPrice = document.getElementById('initPrice').value;
+        const initDate = document.getElementById('initDate').value;
+        if (initPrice !== '' || initDate) {
+          const currency = document.getElementById('initCurrency').value;
+          const pNum = parseFloat(initPrice) || 0;
+          const krwVal = document.getElementById('initPriceKrw').value;
+          const weightVal = document.getElementById('initWeight').value;
+          newTea.purchases.push({
+            id: uid('p'),
+            date: initDate || todayStr(),
+            openDate: document.getElementById('initOpenDate').value || '',
+            currency,
+            price: pNum,
+            priceKrw: krwVal !== '' ? Math.round(Number(krwVal)) : calcKrw(pNum, currency),
+            weight: weightVal !== '' ? Number(weightVal) : '',
+            vendor: document.getElementById('initVendor').value.trim(),
+            memo: document.getElementById('initMemo').value.trim()
+          });
+        }
+        teas.unshift(newTea);
+        saveTeas();
+        renderList();
+        showToast('새 차를 등록했습니다.');
+      }
+      closeModal('teaModal');
+    }
+
+    function deleteCurrentTea() {
+      if (!confirm('이 차와 모든 구매·시음 기록을 삭제할까요?')) return;
+      teas = teas.filter(t => t.id !== currentTeaId);
+      saveTeas();
+      closeDetail();
+      showToast('삭제되었습니다.');
+    }
+
+    // Purchase CRUD
+    function openAddPurchaseModal() {
+      document.getElementById('purchaseModalTitle').textContent = '구매 이력 추가';
+      document.getElementById('editPurchaseId').value = '';
+      document.getElementById('pDate').value = todayStr();
+      document.getElementById('pOpenDate').value = '';
+      document.getElementById('pCurrency').value = 'KRW';
+      document.getElementById('pPrice').value = '';
+      document.getElementById('pPriceKrw').value = '';
+      document.getElementById('pWeight').value = '';
+      document.getElementById('pVendor').value = '';
+      document.getElementById('pMemo').value = '';
+      openModal('purchaseModal');
+    }
+
+    function openEditPurchaseModal(pid) {
+      const tea = teas.find(t => t.id === currentTeaId);
+      const p = tea?.purchases.find(x => x.id === pid);
+      if (!p) return;
+      document.getElementById('purchaseModalTitle').textContent = '구매 이력 수정';
+      document.getElementById('editPurchaseId').value = p.id;
+      document.getElementById('pDate').value = p.date || '';
+      document.getElementById('pOpenDate').value = p.openDate || '';
+      document.getElementById('pCurrency').value = p.currency || 'KRW';
+      document.getElementById('pPrice').value = p.price ?? '';
+      document.getElementById('pPriceKrw').value = p.priceKrw ?? calcKrw(p.price, p.currency);
+      document.getElementById('pWeight').value = p.weight ?? '';
+      document.getElementById('pVendor').value = p.vendor || '';
+      document.getElementById('pMemo').value = p.memo || '';
+      openModal('purchaseModal');
+    }
+
+    function savePurchaseForm(e) {
+      e.preventDefault();
+      const tea = teas.find(t => t.id === currentTeaId);
+      if (!tea) return;
+      const pid = document.getElementById('editPurchaseId').value;
+      const currency = document.getElementById('pCurrency').value;
+      const price = parseFloat(document.getElementById('pPrice').value) || 0;
+      const krwVal = document.getElementById('pPriceKrw').value;
+      const weightVal = document.getElementById('pWeight').value;
+
+      const obj = {
+        id: pid || uid('p'),
+        date: document.getElementById('pDate').value,
+        openDate: document.getElementById('pOpenDate').value || '',
+        currency,
+        price,
+        priceKrw: krwVal !== '' ? Math.round(Number(krwVal)) : calcKrw(price, currency),
+        weight: weightVal !== '' ? Number(weightVal) : '',
+        vendor: document.getElementById('pVendor').value.trim(),
+        memo: document.getElementById('pMemo').value.trim()
+      };
+
+      if (pid) {
+        const idx = tea.purchases.findIndex(x => x.id === pid);
+        if (idx >= 0) tea.purchases[idx] = obj;
+      } else {
+        tea.purchases.push(obj);
+      }
+      saveTeas();
+      closeModal('purchaseModal');
+      renderDetail();
+      showToast('구매 이력을 저장했습니다.');
+    }
+
+    function deletePurchase(pid) {
+      if (!confirm('이 구매 이력을 삭제할까요?')) return;
+      const tea = teas.find(t => t.id === currentTeaId);
+      if (!tea) return;
+      tea.purchases = tea.purchases.filter(x => x.id !== pid);
+      saveTeas();
+      renderDetail();
+      showToast('구매 이력을 삭제했습니다.');
+    }
+
+    // Tasting CRUD
+    function openAddTastingModal() {
+      document.getElementById('tastingModalTitle').textContent = '시음 기록 추가';
+      document.getElementById('editTastingId').value = '';
+      document.getElementById('tDate').value = todayStr();
+      document.getElementById('tRating').value = '5';
+      document.getElementById('tMemo').value = '';
+      openModal('tastingModal');
+    }
+
+    function openEditTastingModal(tid) {
+      const tea = teas.find(t => t.id === currentTeaId);
+      const t = tea?.tastings.find(x => x.id === tid);
+      if (!t) return;
+      document.getElementById('tastingModalTitle').textContent = '시음 기록 수정';
+      document.getElementById('editTastingId').value = t.id;
+      document.getElementById('tDate').value = t.date || '';
+      document.getElementById('tRating').value = String(t.rating || 5);
+      document.getElementById('tMemo').value = t.memo || '';
+      openModal('tastingModal');
+    }
+
+    function saveTastingForm(e) {
+      e.preventDefault();
+      const tea = teas.find(t => t.id === currentTeaId);
+      if (!tea) return;
+      const tid = document.getElementById('editTastingId').value;
+      const obj = {
+        id: tid || uid('t'),
+        date: document.getElementById('tDate').value,
+        rating: Number(document.getElementById('tRating').value),
+        memo: document.getElementById('tMemo').value.trim()
+      };
+      if (tid) {
+        const idx = tea.tastings.findIndex(x => x.id === tid);
+        if (idx >= 0) tea.tastings[idx] = obj;
+      } else {
+        tea.tastings.push(obj);
+      }
+      saveTeas();
+      closeModal('tastingModal');
+      renderDetail();
+      showToast('시음 기록을 저장했습니다.');
+    }
+
+    function deleteTasting(tid) {
+      if (!confirm('이 시음 기록을 삭제할까요?')) return;
+      const tea = teas.find(t => t.id === currentTeaId);
+      if (!tea) return;
+      tea.tastings = tea.tastings.filter(x => x.id !== tid);
+      saveTeas();
+      renderDetail();
+      showToast('시음 기록을 삭제했습니다.');
+    }
+
+    // FX Modal
+    function openFxModal() {
+      document.getElementById('fxUSD').value = fxRates.USD;
+      document.getElementById('fxJPY').value = fxRates.JPY;
+      document.getElementById('fxCNY').value = fxRates.CNY;
+      openModal('fxModal');
+    }
+
+    function saveFxForm(e) {
+      e.preventDefault();
+      fxRates = {
+        USD: parseFloat(document.getElementById('fxUSD').value) || 1380,
+        JPY: parseFloat(document.getElementById('fxJPY').value) || 9.2,
+        CNY: parseFloat(document.getElementById('fxCNY').value) || 192
+      };
+      saveFxRates();
+      closeModal('fxModal');
+      showToast('환율 설정을 저장했습니다.');
+    }
+
+    // Backup & Restore
+    function exportBackup() {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        fxRates,
+        teas
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `darok_backup_${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON 백업 파일을 다운로드했습니다.');
+    }
+
+    function handleImportJson(e) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const importedTeas = Array.isArray(parsed) ? parsed : parsed.teas;
+          if (!Array.isArray(importedTeas)) throw new Error('Invalid format');
+          pendingImportData = {
+            teas: importedTeas,
+            fxRates: parsed.fxRates || null
+          };
+          const pCount = importedTeas.reduce((s, t) => s + (t.purchases?.length || 0), 0);
+          const tCount = importedTeas.reduce((s, t) => s + (t.tastings?.length || 0), 0);
+          document.getElementById('importConfirmText').textContent =
+            `백업 파일에서 차 ${importedTeas.length}종, 구매 이력 ${pCount}건, 시음 기록 ${tCount}건을 확인했습니다. 어떻게 복원할까요?`;
+          openModal('importConfirmModal');
+        } catch (err) {
+          alert('올바른 JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function applyImportedData(mode) {
+      if (!pendingImportData) return;
+      if (mode === 'replace') {
+        teas = pendingImportData.teas;
+      } else {
+        const existingMap = new Map(teas.map(t => [t.id, t]));
+        pendingImportData.teas.forEach(item => {
+          if (existingMap.has(item.id)) {
+            const target = existingMap.get(item.id);
+            const pIds = new Set((target.purchases || []).map(p => p.id));
+            (item.purchases || []).forEach(p => { if (!pIds.has(p.id)) target.purchases.push(p); });
+            const tIds = new Set((target.tastings || []).map(t => t.id));
+            (item.tastings || []).forEach(t => { if (!tIds.has(t.id)) target.tastings.push(t); });
+          } else {
+            teas.push(item);
+          }
+        });
+      }
+      if (pendingImportData.fxRates) {
+        fxRates = { ...fxRates, ...pendingImportData.fxRates };
+        saveFxRates();
+      }
+      saveTeas();
+      pendingImportData = null;
+      closeModal('importConfirmModal');
+      if (currentTeaId) closeDetail();
+      else renderList();
+      showToast('데이터 복원이 완료되었습니다.');
+    }
+
+    // Batch Screenshot Import
+    function openBatchModal() {
+      const savedKey = localStorage.getItem('darok_gemini_key') || '';
+      document.getElementById('geminiApiKey').value = savedKey;
+      batchImages = [];
+      batchItems = [];
+      renderBatchThumbs();
+      renderBatchReview();
+      document.getElementById('batchStatus').classList.add('hidden');
+      openModal('batchModal');
+    }
+
+    function handleBatchDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('border-celadon', 'bg-celadonLight/40');
+      handleBatchFiles(e.dataTransfer.files);
+    }
+
+    function handleBatchFiles(files) {
+      Array.from(files || []).forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          const base64 = dataUrl.split(',')[1];
+          batchImages.push({
+            id: uid('img'),
+            mimeType: file.type,
+            dataUrl,
+            base64
+          });
+          renderBatchThumbs();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.addEventListener('paste', e => {
+      const modal = document.getElementById('batchModal');
+      if (modal.classList.contains('hidden')) return;
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) handleBatchFiles([file]);
+        }
+      }
+    });
+
+    function removeBatchImage(id) {
+      batchImages = batchImages.filter(x => x.id !== id);
+      renderBatchThumbs();
+    }
+
+    function renderBatchThumbs() {
+      const wrap = document.getElementById('batchThumbs');
+      wrap.innerHTML = batchImages.map(img => `
+        <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-borderWarm">
+          <img src="${img.dataUrl}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeBatchImage('${img.id}')"
+            class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-[10px] flex items-center justify-center">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function findMatchingTeaId(name) {
+      if (!name) return '';
+      const norm = name.trim().toLowerCase().replace(/\s+/g, '');
+      const match = teas.find(t => (t.name || '').trim().toLowerCase().replace(/\s+/g, '') === norm);
+      return match ? match.id : '';
+    }
+
+    function addEmptyBatchRow() {
+      batchItems.push({
+        id: uid('row'),
+        selected: true,
+        matchTeaId: '',
+        name: '',
+        brand: '',
+        category: '홍차(洋)',
+        date: todayStr(),
+        openDate: '',
+        currency: 'KRW',
+        price: '',
+        priceKrw: '',
+        weight: '',
+        vendor: '',
+        memo: ''
+      });
+      renderBatchReview();
+    }
+
+    async function analyzeScreenshots() {
+      const apiKey = document.getElementById('geminiApiKey').value.trim();
+      const status = document.getElementById('batchStatus');
+      if (!apiKey) {
+        alert('먼저 Gemini API 키를 입력해 주세요.');
+        return;
+      }
+      if (batchImages.length === 0) {
+        alert('분석할 이미지를 1장 이상 추가해 주세요.');
+        return;
+      }
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      status.classList.remove('hidden');
+      status.textContent = `이미지 ${batchImages.length}장을 분석하는 중입니다...`;
+
+      try {
+        const prompt = `이 주문 내역/장바구니 스크린샷들에서 모든 차(Tea) 구매 항목을 추출해 JSON 배열로만 반환하세요.
+각 객체의 키는 다음과 같습니다:
+- name (차 이름, 문자열)
+- brand (브랜드명, 없으면 "")
+- category ("홍차(洋)", "홍차(中)", "우롱차", "녹차", "백차", "기타" 중 하나)
+- date (구매일 YYYY-MM-DD, 없으면 "")
+- currency ("KRW", "USD", "JPY", "CNY" 중 하나)
+- price (숫자)
+- weight (중량 g 숫자, 알 수 없으면 null)
+- vendor (구매처, 없으면 "")
+- memo (기타 참고 사항/할인/틴케이스 등, 없으면 "")
+마크다운 코드블록 없이 순수 JSON 배열만 출력하세요.`;
+
+        const parts = [{ text: prompt }];
+        batchImages.forEach(img => {
+          parts.push({ inline_data: { mime_type: img.mimeType, data: img.base64 } });
+        });
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+
+        if (!res.ok) throw new Error(`API 오류 (${res.status})`);
+        const data = await res.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+        const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+        if (!Array.isArray(parsed)) throw new Error('JSON 배열 형식이 아닙니다.');
+
+        parsed.forEach(it => {
+          const cur = ['KRW', 'USD', 'JPY', 'CNY'].includes(it.currency) ? it.currency : 'KRW';
+          const priceNum = it.price !== null && it.price !== undefined ? Number(it.price) : '';
+          batchItems.push({
+            id: uid('row'),
+            selected: true,
+            matchTeaId: findMatchingTeaId(it.name),
+            name: it.name || '',
+            brand: it.brand || '',
+            category: CATEGORIES.slice(1).includes(it.category) ? it.category : '기타',
+            date: it.date || todayStr(),
+            openDate: '',
+            currency: cur,
+            price: priceNum,
+            priceKrw: priceNum !== '' ? calcKrw(priceNum, cur) : '',
+            weight: it.weight ?? '',
+            vendor: it.vendor || '',
+            memo: it.memo || ''
+          });
+        });
+
+        status.textContent = `${parsed.length}개 항목을 추출했습니다. 내용을 확인하고 저장하세요.`;
+        renderBatchReview();
+      } catch (err) {
+        status.textContent = `분석 실패: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function updateBatchField(id, field, value) {
+      const item = batchItems.find(x => x.id === id);
+      if (!item) return;
+      item[field] = value;
+      if (field === 'currency' || field === 'price') {
+        item.priceKrw = item.price !== '' ? calcKrw(item.price, item.currency) : '';
+        renderBatchReview();
+      }
+      if (field === 'selected') {
+        const cnt = batchItems.filter(x => x.selected).length;
+        document.getElementById('batchCountLabel').textContent = `선택 ${cnt} / ${batchItems.length}건`;
+      }
+    }
+
+    function removeBatchRow(id) {
+      batchItems = batchItems.filter(x => x.id !== id);
+      renderBatchReview();
+    }
+
+    function renderBatchReview() {
+      const wrap = document.getElementById('batchReviewWrap');
+      const list = document.getElementById('batchReviewList');
+      if (batchItems.length === 0) {
+        wrap.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+      wrap.classList.remove('hidden');
+      const selectedCount = batchItems.filter(x => x.selected).length;
+      document.getElementById('batchCountLabel').textContent = `선택 ${selectedCount} / ${batchItems.length}건`;
+
+      const teaOptions = `<option value="">+ 새 차로 등록</option>` +
+        teas.map(t => `<option value="${t.id}">기존 차에 추가: ${escapeHtml(t.name)}</option>`).join('');
+
+      list.innerHTML = batchItems.map(item => `
+        <div class="p-3.5 rounded-xl bg-paper border border-borderWarm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+              <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="updateBatchField('${item.id}','selected',this.checked)" class="w-4 h-4 accent-celadon" />
+              <span>등록 대상</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <select onchange="updateBatchField('${item.id}','matchTeaId',this.value)"
+                class="h-8 px-2 rounded-lg border border-borderWarm bg-white text-xs max-w-[190px]">
+                ${teaOptions.replace(`value="${item.matchTeaId}"`, `value="${item.matchTeaId}" selected`)}
+              </select>
+              <button type="button" onclick="removeBatchRow('${item.id}')" class="text-xs text-red-500 hover:underline">삭제</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <input type="text" value="${escapeHtml(item.name)}" placeholder="차 이름"
+              onchange="updateBatchField('${item.id}','name',this.value)"
+              class="h-9 px-2.5 rounded-lg border border-borderWarm bg-white col-span-2 sm:col-span-1" />
+            <input type="text" value="${escapeHtml(item.brand)}" placeholder="브랜드"
+              onchange="updateBatchField('${item.id}','brand',this.value)"
+              class="h-9 px-2.5 rounded-lg border border-borderWarm bg-white" />
+            <select onchange="updateBatchField('${item.id}','category',this.value)"
+              class="h-9 px-2 rounded-lg border border-borderWarm bg-white">
+              ${CATEGORIES.slice(1).map(c => `<option value="${c}" ${item.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+            <input type="date" value="${escapeHtml(item.date)}"
+              onchange="updateBatchField('${item.id}','date',this.value)"
+              class="h-9 px-2 rounded-lg border border-borderWarm bg-white" />
+
+            <select onchange="updateBatchField('${item.id}','currency',this.value)"
+              class="h-9 px-2 rounded-lg border border-borderWarm bg-white">
+              ${['KRW', 'USD', 'JPY', 'CNY'].map(c => `<option value="${c}" ${item.currency === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+            <input type="number" step="0.01" value="${item.price}" placeholder="가격"
+              onchange="updateBatchField('${item.id}','price',this.value)"
+              class="h-9 px-2.5 rounded-lg border border-borderWarm bg-white" />
+            <input type="number" value="${item.priceKrw}" placeholder="원화 환산"
+              onchange="updateBatchField('${item.id}','priceKrw',this.value)"
+              class="h-9 px-2.5 rounded-lg border border-borderWarm bg-white" />
+            <input type="number" step="0.1" value="${item.weight}" placeholder="중량 (g)"
+              onchange="updateBatchField('${item.id}','weight',this.value)"
+              class="h-9 px-2.5 rounded-lg border border-borderWarm bg-white" />
+
+            <input type="date" value="${escapeHtml(item.openDate)}" title="개봉일자"
+              onchange="updateBatchField('${item.id}','openDate',this.value)"
+              class="h-9 px-2 rounded-lg border border-borderWarm bg-white" />
+            <input type="text" value="${escapeHtml(item.vendor)}" placeholder="구매처"
+              onchange="updateBatchField('${item.id}','vendor',this.value)"
+              class="h-9 px-2.5 rounded-lg border border-borderWarm bg-white" />
+            <input type="text" value="${escapeHtml(item.memo)}" placeholder="구매 메모"
+              onchange="updateBatchField('${item.id}','memo',this.value)"
+              class="h-9 px-2.5 rounded-lg border border-borderWarm bg-white col-span-2" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveBatchItems() {
+      const targets = batchItems.filter(x => x.selected && (x.matchTeaId || x.name.trim()));
+      if (targets.length === 0) {
+        alert('저장할 선택 항목이 없습니다.');
+        return;
+      }
+
+      targets.forEach(item => {
+        const purchase = {
+          id: uid('p'),
+          date: item.date || todayStr(),
+          openDate: item.openDate || '',
+          currency: item.currency || 'KRW',
+          price: parseFloat(item.price) || 0,
+          priceKrw: item.priceKrw !== '' ? Math.round(Number(item.priceKrw)) : calcKrw(item.price, item.currency),
+          weight: item.weight !== '' ? Number(item.weight) : '',
+          vendor: (item.vendor || '').trim(),
+          memo: (item.memo || '').trim()
+        };
+
+        if (item.matchTeaId) {
+          const existing = teas.find(t => t.id === item.matchTeaId);
+          if (existing) {
+            existing.purchases.push(purchase);
+            return;
+          }
+        }
+        teas.unshift({
+          id: uid('tea'),
+          name: item.name.trim(),
+          brand: (item.brand || '').trim() || '미분류',
+          category: item.category || '기타',
+          purchases: [purchase],
+          tastings: []
+        });
+      });
+
+      saveTeas();
+      closeModal('batchModal');
+      renderList();
+      showToast(`${targets.length}건이 일괄 등록되었습니다.`);
+    }
+
+    // Init
+    renderCategoryChips();
+    renderList();
+  </script>
+</body>
+</html>
