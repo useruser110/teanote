@@ -40,7 +40,7 @@
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 cursor-pointer" onclick="closeDetail()">
         <div class="w-9 h-9 rounded-full bg-celadon text-white flex items-center justify-center font-bold">茶</div>
-        <h1 class="text-base sm:text-lg font-bold">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v7</span></h1>
+        <h1 class="text-base sm:text-lg font-bold">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v9</span></h1>
       </div>
       <div class="flex items-center gap-1.5">
         <button type="button" onclick="exportBackup()" class="h-9 px-2.5 rounded-xl border border-borderWarm bg-white text-xs font-medium hover:bg-celadonLight">백업</button>
@@ -304,6 +304,13 @@
       const n = parseFloat(price) || 0;
       return cur === 'KRW' ? Math.round(n) : Math.round(n * (fxRates[cur] || 1));
     };
+    const formatOriginalPrice = (price, cur) => {
+      const n = Number(price) || 0;
+      const c = cur || 'KRW';
+      if (c === 'KRW') return `${Math.round(n).toLocaleString()}원`;
+      const sym = { USD: '$', JPY: '¥', CNY: '¥' }[c] || '';
+      return `${c} ${sym}${n.toLocaleString()}`;
+    };
     const showToast = (msg) => {
       const el = document.getElementById('toast');
       el.textContent = msg; el.classList.remove('hidden');
@@ -363,31 +370,50 @@
 
       grid.innerHTML = list.map(t => {
         const p = getLatestPurchase(t);
-        const krw = p ? (p.priceKrw || calcKrw(p.price, p.currency)) : 0;
         return `<article onclick="openDetail('${t.id}')" class="bg-white rounded-2xl border border-borderWarm p-4 hover:border-celadon cursor-pointer space-y-2">
           <div class="flex justify-between text-xs"><span class="px-2 py-0.5 rounded-full bg-celadonLight text-celadonDark font-semibold">${esc(t.category)}</span><span class="text-muted">${esc(t.brand||'미분류')}</span></div>
           <h3 class="font-bold text-base">${esc(t.name)}</h3>
           <div class="flex justify-between items-end pt-2 border-t border-borderWarm/60 text-xs">
-            <span>${p ? `<b>${Number(krw).toLocaleString()}원</b>${p.weight?` · ${p.weight}g`:''}` : '가격 미기록'}</span>
+            <span>${p ? `<b>${esc(formatOriginalPrice(p.price, p.currency))}</b>${p.weight?` · ${p.weight}g`:''}` : '가격 미기록'}</span>
             <span class="text-muted">${p?.openDate ? `개봉 ${p.openDate}` : (p?.date ? `구매 ${p.date}` : '')}</span>
           </div>
         </article>`;
       }).join('');
     }
 
-    function openDetail(id) {
+    function showDetailUI(id) {
       currentTeaId = id;
       document.getElementById('listView').classList.add('hidden');
       document.getElementById('detailView').classList.remove('hidden');
       renderDetail();
       window.scrollTo({ top:0 });
     }
-    function closeDetail() {
+    function showListUI() {
       currentTeaId = null;
       document.getElementById('detailView').classList.add('hidden');
       document.getElementById('listView').classList.remove('hidden');
       renderList();
     }
+    function openDetail(id) {
+      showDetailUI(id);
+      if (history.state?.view !== 'detail' || history.state?.teaId !== id) {
+        history.pushState({ view: 'detail', teaId: id }, '', `#tea-${encodeURIComponent(id)}`);
+      }
+    }
+    function closeDetail() {
+      if (history.state?.view === 'detail') {
+        history.back();
+        return;
+      }
+      showListUI();
+    }
+    window.addEventListener('popstate', (e) => {
+      if (e.state?.view === 'detail' && e.state?.teaId) {
+        showDetailUI(e.state.teaId);
+      } else {
+        showListUI();
+      }
+    });
 
     function renderDetail() {
       const t = teas.find(x => x.id === currentTeaId);
@@ -406,12 +432,11 @@
             <button type="button" onclick="openAddPurchaseModal()" class="h-8 px-3 rounded-xl bg-celadonLight text-celadonDark text-xs font-semibold">+ 추가</button>
           </div>
           ${purchases.length ? purchases.map(p => {
-            const krw = p.priceKrw || calcKrw(p.price, p.currency);
             return `<div class="p-3 rounded-xl bg-paper border border-borderWarm text-xs space-y-1">
               <div class="flex justify-between"><b>구매 ${esc(p.date||'-')} ${p.openDate?`· 개봉 ${esc(p.openDate)}`:''}</b>
                 <span class="space-x-2"><button onclick="openEditPurchaseModal('${p.id}')" class="text-celadon">수정</button><button onclick="deletePurchase('${p.id}')" class="text-red-500">삭제</button></span>
               </div>
-              <div><b>${Number(krw).toLocaleString()}원</b> ${p.currency!=='KRW'?`(${p.currency} ${p.price})`:''} ${p.weight?`· ${p.weight}g`:''}</div>
+              <div><b>${esc(formatOriginalPrice(p.price, p.currency))}</b> ${p.weight?`· ${p.weight}g`:''}</div>
               ${p.vendor?`<div class="text-muted">구매처: ${esc(p.vendor)}</div>`:''}
               ${p.memo?`<div class="bg-white p-2 rounded border border-borderWarm">${esc(p.memo)}</div>`:''}
             </div>`;

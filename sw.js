@@ -1,4 +1,4 @@
-const CACHE_NAME = 'darok-v7-clean';
+const CACHE_NAME = 'darok-v9-backnav';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
