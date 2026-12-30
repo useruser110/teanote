@@ -1,4 +1,4 @@
-const CACHE_NAME = 'darok-v19-tea-redesign';
+const CACHE_NAME = 'darok-v20-tea-hardened';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

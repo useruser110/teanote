@@ -62,7 +62,7 @@
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="closeDetail()">
         <div class="w-9 h-9 rounded-full bg-tea text-white flex items-center justify-center font-bold shrink-0">茶</div>
-        <h1 class="text-base sm:text-lg font-bold truncate">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v19</span></h1>
+        <h1 class="text-base sm:text-lg font-bold truncate">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v20</span></h1>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button type="button" onclick="openBatchModal()" class="h-9 px-3 rounded-xl bg-teaLight text-teaDark border border-tea/20 text-xs font-semibold hover:bg-tea hover:text-white transition">스샷 등록</button>
@@ -521,7 +521,7 @@
       localStorage.setItem(TEAWARE_KEY, JSON.stringify(DEFAULT_TEAWARE));
       return [...DEFAULT_TEAWARE];
     })();
-    const saveTeawares = () => localStorage.setItem(TEAWARE_KEY, JSON.stringify(teawares));
+    const saveTeawares = () => safeStorageSet(TEAWARE_KEY, teawares);
 
     let lastPrefs = (() => {
       try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; }
@@ -531,7 +531,7 @@
     const setLastPref = (key, val) => {
       if (val === undefined || val === null || val === '') return;
       lastPrefs[key] = val;
-      localStorage.setItem(PREFS_KEY, JSON.stringify(lastPrefs));
+      safeStorageSet(PREFS_KEY, lastPrefs);
     };
 
     const getCategoryBadgeStyle = (cat) => {
@@ -612,8 +612,27 @@
 
     const uid = (p='id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
     const todayStr = () => new Date().toISOString().slice(0,10);
-    const saveTeas = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(teas));
-    const saveFxRates = () => localStorage.setItem(FX_KEY, JSON.stringify(fxRates));
+    const safeStorageGet = (key, fallback = null) => {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (err) {
+        console.warn('storage read error:', key, err);
+        return fallback;
+      }
+    };
+    const safeStorageSet = (key, value) => {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (err) {
+        console.warn('storage write error:', key, err);
+        showToast('저장 공간이 부족하거나 브라우저 저장소가 제한되어 있습니다.');
+        return false;
+      }
+    };
+    const saveTeas = () => safeStorageSet(STORAGE_KEY, teas);
+    const saveFxRates = () => safeStorageSet(FX_KEY, fxRates);
     const esc = (s) => String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     const calcKrw = (price, cur) => {
       const n = parseFloat(price) || 0;
@@ -804,12 +823,37 @@
         ? 'px-4 py-1.5 rounded-lg bg-tea text-white transition'
         : 'px-4 py-1.5 rounded-lg text-muted hover:text-ink transition';
       document.getElementById('teaFiltersSection').classList.toggle('hidden', !isTeas);
-      document.getElementById('bottomCategoryNav').classList.toggle('hidden', !isTeas);
+      document.getElementById('bottomCategoryNav')?.classList.toggle('hidden', !isTeas);
       document.getElementById('countLabel').classList.toggle('hidden', !isTeas);
       document.getElementById('tastingsTimelineSection').classList.toggle('hidden', isTeas);
       if (!isTeas) renderTastingsTimeline();
       else renderList();
     }
+
+    document.getElementById('tastingsTimelineList')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (btn) {
+        e.stopPropagation();
+        const action = btn.dataset.action;
+        const teaId = btn.dataset.teaId;
+        const tastingId = btn.dataset.tastingId;
+        if (action === 'edit-tasting') {
+          currentTeaId = teaId;
+          openEditTastingModal(tastingId);
+        } else if (action === 'delete-tasting') {
+          if (!confirm('이 시음 기록을 삭제할까요?')) return;
+          const tea = teas.find(x => x.id === teaId);
+          if (!tea) return;
+          tea.tastings = (tea.tastings || []).filter(x => x.id !== tastingId);
+          saveTeas();
+          renderTastingsTimeline();
+          showToast('삭제됨');
+        }
+        return;
+      }
+      const card = e.target.closest('article[data-action="open-tea"]');
+      if (card?.dataset.teaId) openDetail(card.dataset.teaId);
+    });
 
     function renderTastingsTimeline() {
       const q = (document.getElementById('tastingSearchInput')?.value || '').trim().toLowerCase();
@@ -850,14 +894,18 @@
                 tasting.teaGrams ? `${tasting.teaGrams}g` : ''
               ].filter(Boolean).join(' · ');
               const tags = Array.isArray(tasting.tags) ? tasting.tags : [];
-              return `<article onclick="openDetail('${tea.id}')" class="bg-white rounded-2xl border border-borderWarm p-4 hover:border-tea cursor-pointer space-y-1.5 text-xs">
+              return `<article data-action="open-tea" data-tea-id="${esc(tea.id)}" class="bg-white rounded-2xl border border-borderWarm p-4 hover:border-tea cursor-pointer space-y-1.5 text-xs">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="px-2 py-0.5 rounded-full font-semibold shrink-0" style="${getCategoryBadgeStyle(tea.category)}">${esc(tea.category)}</span>
                     <b class="text-sm truncate">${esc(tea.name)}</b>
                     <span class="text-muted truncate">${esc(tea.brand || '미분류')}</span>
                   </div>
-                  <span class="text-accent font-semibold shrink-0 tabular-nums">${esc(formatStarIcons(tasting.rating ?? 5))}</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-accent font-semibold tabular-nums">${esc(formatStarIcons(tasting.rating ?? 5))}</span>
+                    <button type="button" data-action="edit-tasting" data-tea-id="${esc(tea.id)}" data-tasting-id="${esc(tasting.id)}" class="text-tea hover:underline">수정</button>
+                    <button type="button" data-action="delete-tasting" data-tea-id="${esc(tea.id)}" data-tasting-id="${esc(tasting.id)}" class="text-red-500 hover:underline">삭제</button>
+                  </div>
                 </div>
                 ${meta ? `<div class="text-muted">${esc(meta)}</div>` : ''}
                 ${tags.length ? `<div class="flex flex-wrap gap-1">${tags.map(tag => `<span class="px-2 py-0.5 rounded-md bg-paper border border-borderWarm text-[11px] text-teaDark">#${esc(tag)}</span>`).join('')}</div>` : ''}
@@ -873,7 +921,7 @@
     function showDetailUI(id) {
       currentTeaId = id;
       document.getElementById('listView').classList.add('hidden');
-      document.getElementById('bottomCategoryNav').classList.add('hidden');
+      document.getElementById('bottomCategoryNav')?.classList.add('hidden');
       document.getElementById('detailView').classList.remove('hidden');
       renderDetail();
       window.scrollTo({ top:0 });
@@ -1424,7 +1472,7 @@
     }
 
     function exportBackup() {
-      const blob = new Blob([JSON.stringify({ version:19, fxRates, teawares, teas }, null, 2)], { type:'application/json' });
+      const blob = new Blob([JSON.stringify({ version:20, fxRates, teawares, teas }, null, 2)], { type:'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `darok_backup_${todayStr()}.json`; a.click();
     }
     function handleImportJson(e) {
@@ -1434,7 +1482,7 @@
         try {
           const p = JSON.parse(r.result);
           const list = Array.isArray(p) ? p : p.teas;
-          if (!Array.isArray(list)) throw 0;
+          if (!Array.isArray(list) || !list.every(item => item && typeof item.name === 'string')) throw new Error('invalid backup');
           if (confirm(`백업 ${list.length}종을 기존 데이터에 병합할까요? (취소 시 덮어쓰기)`)) {
             const map = new Map(teas.map(t => [t.id, t]));
             list.forEach(item => {
@@ -1575,7 +1623,12 @@
           else lastErr = err.message || '네트워크 오류';
         }
       }
-      status.textContent = `분석 실패: ${lastErr}\n(+ 빈 행 추가로 수동 등록 가능)`;
+      const hint = !apiKey
+        ? 'API 키를 먼저 입력하세요.'
+        : /401|403/.test(lastErr)
+          ? 'API 키 권한을 확인하세요.'
+          : '네트워크 또는 모델 응답 지연입니다. (+ 빈 행 추가로 수동 등록 가능)';
+      status.textContent = `분석 실패 (${lastErr})\n안내: ${hint}`;
       btn.disabled = false; cancelBtn.classList.add('hidden');
     }
     function addEmptyBatchRow() {
