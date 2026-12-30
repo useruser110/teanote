@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>다록 (茶錄) - 차 기록장</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#4E6B5C" />
+  <meta name="theme-color" content="#3A4D39" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="다록" />
   <link rel="apple-touch-icon" href="icon.svg" />
@@ -16,61 +16,88 @@
       theme: {
         extend: {
           colors: {
-            paper: '#FAF8F4',
-            ink: '#2C2A26',
-            muted: '#7A756B',
-            celadon: '#4E6B5C',
-            celadonLight: '#EBF0EC',
-            celadonDark: '#3B5246',
-            borderWarm: '#E6E1D6',
-            accentWarm: '#B87A4B'
+            paper: '#FAF8F5',
+            ink: '#262420',
+            muted: '#736D63',
+            tea: '#3A4D39',
+            teaDark: '#2C3E2E',
+            teaLight: '#EAEFE8',
+            borderWarm: '#E5DFD3',
+            accent: '#B85D3B',
+            accentSoft: '#F8ECE7',
+            accentLight: '#C87D4B'
           }
         }
       }
     };
   </script>
   <style>
-    body { background:#FAF8F4; color:#2C2A26; -webkit-tap-highlight-color:transparent; }
+    body { background:#FAF8F5; color:#262420; -webkit-tap-highlight-color:transparent; }
     .no-scrollbar::-webkit-scrollbar { display:none; }
     .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    input[type="range"].star-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #E5DFD3;
+      outline: none;
+    }
+    input[type="range"].star-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #B85D3B;
+      border: 3px solid #FAF8F5;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
   </style>
 </head>
 <body class="min-h-screen pb-24">
   <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b border-borderWarm">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="closeDetail()">
-        <div class="w-9 h-9 rounded-full bg-celadon text-white flex items-center justify-center font-bold">茶</div>
-        <h1 class="text-base sm:text-lg font-bold">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v18</span></h1>
+      <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="closeDetail()">
+        <div class="w-9 h-9 rounded-full bg-tea text-white flex items-center justify-center font-bold shrink-0">茶</div>
+        <h1 class="text-base sm:text-lg font-bold truncate">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v19</span></h1>
       </div>
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openBatchModal()" class="h-9 px-3 rounded-xl bg-teaLight text-teaDark border border-tea/20 text-xs font-semibold hover:bg-tea hover:text-white transition">스샷 등록</button>
+        <button type="button" onclick="openAddTeaModal()" class="h-9 px-3 rounded-xl bg-accent text-white text-xs font-semibold hover:opacity-90 transition">+ 차 등록</button>
         <div class="relative">
-          <button type="button" onclick="toggleBackupMenu(event)" class="h-9 px-2.5 rounded-xl border border-borderWarm bg-white text-xs font-medium hover:bg-celadonLight flex items-center gap-1">
-            백업·복원 <span class="text-[10px]">▾</span>
-          </button>
-          <div id="backupMenu" class="hidden absolute right-0 mt-1.5 w-36 rounded-xl bg-white border border-borderWarm shadow-lg py-1 z-50 text-xs">
-            <button type="button" onclick="exportBackup();closeBackupMenu();" class="w-full text-left px-3.5 py-2 hover:bg-celadonLight">JSON 백업</button>
-            <label class="w-full text-left px-3.5 py-2 hover:bg-celadonLight flex items-center cursor-pointer">
-              JSON 복원<input type="file" accept="application/json,.json" class="hidden" onchange="handleImportJson(event);closeBackupMenu();" />
+          <button type="button" onclick="toggleUtilityMenu(event)" aria-label="설정 및 더보기" class="w-9 h-9 rounded-xl border border-borderWarm bg-white text-ink text-base font-bold hover:bg-teaLight flex items-center justify-center">⋮</button>
+          <div id="utilityMenu" class="hidden absolute right-0 mt-1.5 w-44 rounded-xl bg-white border border-borderWarm shadow-lg py-1.5 z-50 text-xs">
+            <button type="button" onclick="openFxModal();closeUtilityMenu();" class="w-full text-left px-3.5 py-2 hover:bg-teaLight">환율 설정</button>
+            <button type="button" onclick="exportBackup();closeUtilityMenu();" class="w-full text-left px-3.5 py-2 hover:bg-teaLight">JSON 백업</button>
+            <label class="w-full text-left px-3.5 py-2 hover:bg-teaLight flex items-center cursor-pointer">
+              JSON 복원<input type="file" accept="application/json,.json" class="hidden" onchange="handleImportJson(event);closeUtilityMenu();" />
             </label>
+            <div class="my-1 border-t border-borderWarm"></div>
+            <button type="button" onclick="forceResetSw();closeUtilityMenu();" class="w-full text-left px-3.5 py-2 text-muted hover:bg-teaLight">캐시 새로고침</button>
           </div>
         </div>
-        <button type="button" onclick="openBatchModal()" class="h-9 px-3 rounded-xl bg-celadonLight text-celadonDark border border-celadon/30 text-xs font-semibold hover:bg-celadon hover:text-white">스샷 등록</button>
-        <button type="button" onclick="openAddTeaModal()" class="h-9 px-3 rounded-xl bg-celadon text-white text-xs font-semibold hover:bg-celadonDark">+ 차 등록</button>
       </div>
     </div>
   </header>
 
   <main id="listView" class="max-w-4xl mx-auto px-4 pt-4 space-y-4">
-    <div class="inline-flex p-1 rounded-xl bg-white border border-borderWarm text-xs font-semibold">
-      <button type="button" id="tabTeasBtn" onclick="switchMainTab('teas')" class="px-4 py-1.5 rounded-lg bg-celadon text-white">차 목록</button>
-      <button type="button" id="tabTastingsBtn" onclick="switchMainTab('tastings')" class="px-4 py-1.5 rounded-lg text-muted hover:text-ink">시음기 (날짜별)</button>
+    <div class="flex items-center justify-between gap-2">
+      <div class="inline-flex p-1 rounded-xl bg-white border border-borderWarm text-xs font-semibold">
+        <button type="button" id="tabTeasBtn" onclick="switchMainTab('teas')" class="px-4 py-1.5 rounded-lg bg-tea text-white transition">차 목록</button>
+        <button type="button" id="tabTastingsBtn" onclick="switchMainTab('tastings')" class="px-4 py-1.5 rounded-lg text-muted hover:text-ink transition">시음기 (날짜별)</button>
+      </div>
+      <span id="countLabel" class="text-xs text-muted px-0.5 shrink-0">총 0종</span>
     </div>
-    <div id="teaFiltersSection" class="space-y-4">
-    <div class="flex flex-col sm:flex-row gap-2">
-      <input id="searchInput" type="search" oninput="renderList()" placeholder="차 이름, 브랜드, 구매처, 메모 검색..."
-        class="flex-1 h-10 px-3.5 rounded-xl bg-white border border-borderWarm text-sm" />
-      <div class="flex gap-2">
-        <select id="sortSelect" onchange="renderList()" class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-xs sm:text-sm">
+
+    <div id="teaFiltersSection" class="space-y-3.5">
+      <!-- Search + Sort strictly on the same horizontal row on mobile -->
+      <div class="flex flex-row items-center gap-2">
+        <input id="searchInput" type="search" oninput="renderList()" placeholder="차 이름, 브랜드, 메모 검색..."
+          class="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-white border border-borderWarm text-sm focus:outline-none focus:border-tea" />
+        <select id="sortSelect" onchange="renderList()" class="shrink-0 w-[108px] h-11 px-2.5 rounded-xl bg-white border border-borderWarm text-xs font-medium focus:outline-none focus:border-tea">
           <option value="recent">최근순</option>
           <option value="name">이름순</option>
           <option value="brand">브랜드순</option>
@@ -78,29 +105,21 @@
           <option value="priceAsc">가격 낮은순</option>
         </select>
       </div>
-    </div>
 
-    <div id="brandChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      <div id="brandChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
 
-    <div class="flex items-center justify-between text-xs text-muted px-0.5">
-      <span id="countLabel">총 0종</span>
-      <div class="flex gap-3">
-        <button type="button" onclick="openFxModal()" class="text-celadon font-medium hover:underline">환율 설정</button>
-        <button type="button" onclick="forceResetSw()" class="text-muted hover:underline">캐시 새로고침</button>
+      <div id="teaGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      <div id="emptyState" class="hidden text-center py-14 bg-white rounded-2xl border border-dashed border-borderWarm">
+        <p class="text-sm text-muted mb-3">표시할 차 기록이 없습니다.</p>
+        <button type="button" onclick="openAddTeaModal()" class="px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-semibold">+ 첫 차 등록</button>
       </div>
     </div>
 
-    <div id="teaGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
-    <div id="emptyState" class="hidden text-center py-14 bg-white rounded-2xl border border-dashed border-borderWarm">
-      <p class="text-sm text-muted mb-3">표시할 차 기록이 없습니다.</p>
-      <button type="button" onclick="openAddTeaModal()" class="px-4 py-2 rounded-xl bg-celadon text-white text-sm font-semibold">+ 첫 차 등록</button>
-    </div>
-    </div>
     <section id="tastingsTimelineSection" class="hidden space-y-4">
-      <div class="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
-        <input id="tastingSearchInput" type="search" oninput="renderTastingsTimeline()" placeholder="차 이름, 브랜드, 다구, 시음 메모 검색..."
-          class="flex-1 h-10 px-3.5 rounded-xl bg-white border border-borderWarm text-sm" />
-        <span id="tastingCountLabel" class="text-xs text-muted px-0.5">총 0건</span>
+      <div class="flex flex-row items-center gap-2">
+        <input id="tastingSearchInput" type="search" oninput="renderTastingsTimeline()" placeholder="차 이름, 브랜드, 태그, 메모 검색..."
+          class="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-white border border-borderWarm text-sm focus:outline-none focus:border-tea" />
+        <span id="tastingCountLabel" class="text-xs text-muted px-1 shrink-0">총 0건</span>
       </div>
       <div id="tastingsTimelineList" class="space-y-4"></div>
     </section>
@@ -119,35 +138,41 @@
 
   <!-- Tea Modal -->
   <div id="teaModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto">
-      <div class="sticky top-0 bg-white border-b border-borderWarm px-5 py-3.5 flex justify-between items-center">
+    <div class="bg-paper w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-paper border-b border-borderWarm px-5 py-3.5 flex justify-between items-center">
         <h2 id="teaModalTitle" class="font-bold text-base">새 차 등록</h2>
         <button type="button" onclick="closeModal('teaModal')" class="text-muted text-lg">✕</button>
       </div>
       <form onsubmit="saveTeaForm(event)" class="p-5 space-y-3">
         <input type="hidden" id="editTeaId" />
-        <input id="teaNameInput" required placeholder="차 이름 *" class="w-full h-10 px-3 rounded-xl border border-borderWarm text-sm" />
+        <input id="teaNameInput" required placeholder="차 이름 *" class="w-full h-11 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
         <div class="grid grid-cols-2 gap-2.5">
-          <input id="teaBrandInput" placeholder="브랜드 (미입력 시 미분류)" class="h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-          <select id="teaCategoryInput" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-white">
+          <input id="teaBrandInput" placeholder="브랜드 (미입력 시 미분류)" class="h-11 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+          <select id="teaCategoryInput" class="h-11 px-3 rounded-xl border border-borderWarm text-sm bg-white">
             <option>홍차(中)</option><option>홍차(洋)</option><option>우롱차</option><option>녹차</option><option>백차</option><option>기타</option>
           </select>
         </div>
         <div id="initialPurchaseSection" class="pt-2 border-t border-borderWarm grid grid-cols-2 gap-2.5">
-          <input type="date" id="initDate" class="h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-          <input type="date" id="initOpenDate" class="h-10 px-3 rounded-xl border border-borderWarm text-sm" />
+          <div>
+            <label class="block text-[11px] text-muted mb-0.5">구매일</label>
+            <input type="date" id="initDate" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-muted mb-0.5">개봉일 (선택)</label>
+            <input type="date" id="initOpenDate" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+          </div>
           <select id="initCurrency" onchange="updateKrwPreview('init')" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-white">
             <option value="KRW">KRW</option><option value="USD">USD</option><option value="JPY">JPY</option><option value="CNY">CNY</option>
           </select>
-          <input type="number" step="0.01" id="initPrice" oninput="updateKrwPreview('init')" placeholder="가격" class="h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-          <input type="number" id="initPriceKrw" placeholder="원화 환산" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-paper" />
-          <input type="number" step="0.1" id="initWeight" placeholder="중량(g)" class="h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-          <input id="initVendor" placeholder="구매처" class="col-span-2 h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-          <textarea id="initMemo" rows="2" placeholder="메모" class="col-span-2 p-3 rounded-xl border border-borderWarm text-sm"></textarea>
+          <input type="number" step="0.01" id="initPrice" oninput="updateKrwPreview('init')" placeholder="가격" class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+          <input type="number" id="initPriceKrw" placeholder="원화 환산" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-white/60" />
+          <input type="number" step="0.1" id="initWeight" placeholder="중량(g)" class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+          <input id="initVendor" placeholder="구매처" class="col-span-2 h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+          <textarea id="initMemo" rows="2" placeholder="메모" class="col-span-2 p-3 rounded-xl bg-white border border-borderWarm text-sm"></textarea>
         </div>
         <div class="flex gap-2 pt-2">
-          <button type="button" onclick="closeModal('teaModal')" class="flex-1 h-10 rounded-xl border border-borderWarm text-sm">취소</button>
-          <button type="submit" class="flex-1 h-10 rounded-xl bg-celadon text-white text-sm font-semibold">저장</button>
+          <button type="button" onclick="closeModal('teaModal')" class="flex-1 h-11 rounded-xl bg-white border border-borderWarm text-sm">취소</button>
+          <button type="submit" class="flex-1 h-11 rounded-xl bg-tea text-white text-sm font-semibold">저장</button>
         </div>
       </form>
     </div>
@@ -155,8 +180,8 @@
 
   <!-- Purchase Modal -->
   <div id="purchaseModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto">
-      <div class="sticky top-0 bg-white border-b border-borderWarm px-5 py-3.5 flex justify-between items-center">
+    <div class="bg-paper w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-paper border-b border-borderWarm px-5 py-3.5 flex justify-between items-center">
         <h2 id="purchaseModalTitle" class="font-bold text-base">구매 이력</h2>
         <button type="button" onclick="closeModal('purchaseModal')" class="text-muted text-lg">✕</button>
       </div>
@@ -165,28 +190,28 @@
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] text-muted mb-0.5">구매일</label>
-            <input type="date" id="pDate" required class="w-full h-10 px-3 rounded-xl border border-borderWarm text-sm" />
+            <input type="date" id="pDate" required class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
           </div>
           <div>
             <label class="block text-[11px] text-muted mb-0.5">개봉일</label>
-            <input type="date" id="pOpenDate" class="w-full h-10 px-3 rounded-xl border border-borderWarm text-sm" />
+            <input type="date" id="pOpenDate" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
           </div>
           <div class="col-span-2">
-            <label class="block text-[11px] text-muted mb-0.5">다 마신 날짜 (선택)</label>
-            <input type="date" id="pFinishedDate" class="w-full h-10 px-3 rounded-xl border border-borderWarm text-sm" />
+            <label class="block text-[11px] text-muted mb-0.5">완음(다 마신) 날짜 (선택)</label>
+            <input type="date" id="pFinishedDate" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
           </div>
           <select id="pCurrency" onchange="updateKrwPreview('p')" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-white">
             <option value="KRW">KRW</option><option value="USD">USD</option><option value="JPY">JPY</option><option value="CNY">CNY</option>
           </select>
-          <input type="number" step="0.01" id="pPrice" required oninput="updateKrwPreview('p')" placeholder="가격 *" class="h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-          <input type="number" id="pPriceKrw" placeholder="원화 환산" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-paper" />
-          <input type="number" step="0.1" id="pWeight" placeholder="중량(g)" class="h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-          <input id="pVendor" placeholder="구매처" class="col-span-2 h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-          <textarea id="pMemo" rows="2" placeholder="메모" class="col-span-2 p-3 rounded-xl border border-borderWarm text-sm"></textarea>
+          <input type="number" step="0.01" id="pPrice" required oninput="updateKrwPreview('p')" placeholder="가격 *" class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+          <input type="number" id="pPriceKrw" placeholder="원화 환산" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-white/60" />
+          <input type="number" step="0.1" id="pWeight" placeholder="중량(g)" class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+          <input id="pVendor" placeholder="구매처" class="col-span-2 h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+          <textarea id="pMemo" rows="2" placeholder="메모" class="col-span-2 p-3 rounded-xl bg-white border border-borderWarm text-sm"></textarea>
         </div>
         <div class="flex gap-2 pt-2">
-          <button type="button" onclick="closeModal('purchaseModal')" class="flex-1 h-10 rounded-xl border border-borderWarm text-sm">취소</button>
-          <button type="submit" class="flex-1 h-10 rounded-xl bg-celadon text-white text-sm font-semibold">저장</button>
+          <button type="button" onclick="closeModal('purchaseModal')" class="flex-1 h-11 rounded-xl bg-white border border-borderWarm text-sm">취소</button>
+          <button type="submit" class="flex-1 h-11 rounded-xl bg-tea text-white text-sm font-semibold">저장</button>
         </div>
       </form>
     </div>
@@ -194,56 +219,100 @@
 
   <!-- Tasting Modal -->
   <div id="tastingModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto">
-      <div class="sticky top-0 bg-white border-b border-borderWarm px-5 py-3.5 flex justify-between items-center">
-        <h2 class="font-bold text-base">시음 기록</h2>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="openBrewTimerModal()" class="h-8 px-3 rounded-xl bg-celadonLight text-celadonDark border border-celadon/30 text-xs font-semibold hover:bg-celadon hover:text-white">우림 타이머</button>
-          <button type="button" onclick="closeModal('tastingModal')" class="text-muted text-lg">✕</button>
+    <div class="bg-paper w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-paper border-b border-borderWarm px-5 py-3.5 flex justify-between items-center z-10">
+        <div class="min-w-0">
+          <h2 class="font-bold text-base truncate">시음 기록</h2>
+          <p id="tastingTeaSubtitle" class="text-[11px] text-muted truncate"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openBrewTimerModal()" class="h-9 px-3 rounded-xl bg-teaLight text-teaDark border border-tea/25 text-xs font-semibold hover:bg-tea hover:text-white transition">우림 타이머</button>
+          <button type="button" onclick="closeModal('tastingModal')" class="text-muted text-lg px-1">✕</button>
         </div>
       </div>
-      <form onsubmit="saveTastingForm(event)" class="p-5 space-y-3">
+      <form onsubmit="saveTastingForm(event)" class="p-5 space-y-4">
         <input type="hidden" id="editTastingId" />
-        <div class="grid grid-cols-2 gap-2.5">
-          <input type="date" id="tDate" required class="h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-          <select id="tRating" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-white">
-            <option value="5">★ 5.0</option><option value="4.5">★ 4.5</option><option value="4">★ 4.0</option><option value="3.5">★ 3.5</option><option value="3">★ 3.0</option><option value="2.5">★ 2.5</option><option value="2">★ 2.0</option><option value="1.5">★ 1.5</option><option value="1">★ 1.0</option><option value="0.5">★ 0.5</option>
-          </select>
+
+        <!-- Date + Slider Rating -->
+        <div class="space-y-3">
+          <div>
+            <label class="block text-[11px] text-muted mb-1">시음 날짜</label>
+            <input type="date" id="tDate" required class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+          </div>
+          <div class="bg-white rounded-xl border border-borderWarm px-3.5 py-2.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="tRating" class="text-[11px] text-muted font-medium">별점</label>
+              <span id="tRatingDisplay" class="text-sm font-bold text-accent tabular-nums">★★★★★ 5.0</span>
+            </div>
+            <input type="range" id="tRating" min="0.5" max="5" step="0.5" value="5" oninput="updateRatingDisplay(this.value)" class="w-full star-slider" />
+          </div>
         </div>
+
+        <!-- Teaware BEFORE Temperature/Weight -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
             <label class="block text-[11px] text-muted">다구 선택</label>
-            <button type="button" onclick="openTeawareModal()" class="text-[11px] text-celadon font-semibold hover:underline">+ 다구 관리/추가</button>
+            <button type="button" onclick="openTeawareModal()" class="text-[11px] text-tea font-semibold hover:underline">+ 다구 관리/추가</button>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <select id="tTeawareType" onchange="populateTeawareSelect()" class="h-9 px-2.5 rounded-xl border border-borderWarm text-sm bg-white">
+            <select id="tTeawareType" onchange="populateTeawareSelect()" class="h-10 px-2.5 rounded-xl border border-borderWarm text-sm bg-white">
               <option value="개완">개완</option>
               <option value="티팟">티팟</option>
             </select>
-            <select id="tTeawareId" class="col-span-2 h-9 px-2.5 rounded-xl border border-borderWarm text-sm bg-white"></select>
+            <select id="tTeawareId" class="col-span-2 h-10 px-2.5 rounded-xl border border-borderWarm text-sm bg-white"></select>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] text-muted mb-0.5">물 온도 (℃)</label>
-            <input type="number" id="tWaterTemp" placeholder="예: 95" class="w-full h-9 px-2.5 rounded-xl border border-borderWarm text-sm" />
+
+        <!-- Water Temp & Tea Weight with Quick Chips -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label class="block text-[11px] text-muted">물 온도 (℃)</label>
+            <input type="number" id="tWaterTemp" placeholder="직접 입력" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setTempChip(85)" class="px-2 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">85℃</button>
+              <button type="button" onclick="setTempChip(90)" class="px-2 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">90℃</button>
+              <button type="button" onclick="setTempChip(95)" class="px-2 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">95℃</button>
+              <button type="button" onclick="setTempChip(100)" class="px-2 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">100℃</button>
+            </div>
           </div>
-          <div>
-            <label class="block text-[11px] text-muted mb-0.5">차 중량 (g)</label>
-            <input type="number" step="0.1" id="tTeaGrams" placeholder="예: 7" class="w-full h-9 px-2.5 rounded-xl border border-borderWarm text-sm" />
+          <div class="space-y-1.5">
+            <label class="block text-[11px] text-muted">차 중량 (g)</label>
+            <input type="number" step="0.1" id="tTeaGrams" placeholder="직접 입력" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setWeightChip(3)" class="px-2.5 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">3g</button>
+              <button type="button" onclick="setWeightChip(3.5)" class="px-2.5 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">3.5g</button>
+              <button type="button" onclick="setWeightChip(5)" class="px-2.5 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">5g</button>
+            </div>
           </div>
         </div>
+
+        <!-- Tasting Tags (12 presets + custom) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block text-[11px] text-muted">테이스팅 태그</label>
+            <span class="text-[11px] text-muted">복수 선택 가능</span>
+          </div>
+          <div id="tastingTagChips" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-1.5">
+            <input id="customTagInput" type="text" placeholder="직접 태그 추가 (예: 약재향)" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomTag();}"
+              class="flex-1 h-9 px-3 rounded-xl bg-white border border-borderWarm text-xs" />
+            <button type="button" onclick="addCustomTag()" class="h-9 px-3 rounded-xl bg-white border border-borderWarm text-xs font-semibold hover:bg-teaLight">추가</button>
+          </div>
+        </div>
+
+        <!-- Editable Brew Note (empty unless user types or applies timer) -->
         <div class="space-y-1">
           <div class="flex items-center justify-between">
             <label for="tBrewNote" class="block text-[11px] text-muted">우림 기록 (직접 입력 또는 타이머 반영)</label>
             <button type="button" onclick="clearBrewNote()" class="text-[11px] text-muted hover:text-ink">비우기</button>
           </div>
-          <input id="tBrewNote" placeholder="예: 세차 10초 → 1포 15초 → 2포 20초" class="w-full h-9 px-3 rounded-xl border border-borderWarm text-xs" />
+          <input id="tBrewNote" placeholder="타이머 사용 시 자동 입력됩니다 (직접 입력 가능)" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-xs" />
         </div>
-        <textarea id="tMemo" rows="4" required placeholder="향, 수색, 바디감, 여운..." class="w-full p-3 rounded-xl border border-borderWarm text-sm"></textarea>
-        <div class="flex gap-2 pt-2">
-          <button type="button" onclick="closeModal('tastingModal')" class="flex-1 h-10 rounded-xl border border-borderWarm text-sm">취소</button>
-          <button type="submit" class="flex-1 h-10 rounded-xl bg-celadon text-white text-sm font-semibold">저장</button>
+
+        <textarea id="tMemo" rows="4" required placeholder="향, 수색, 바디감, 여운..." class="w-full p-3 rounded-xl bg-white border border-borderWarm text-sm"></textarea>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeModal('tastingModal')" class="flex-1 h-11 rounded-xl bg-white border border-borderWarm text-sm">취소</button>
+          <button type="submit" class="flex-1 h-11 rounded-xl bg-tea text-white text-sm font-semibold">저장</button>
         </div>
       </form>
     </div>
@@ -251,7 +320,7 @@
 
   <!-- Teaware Management Modal -->
   <div id="teawareModal" class="hidden fixed inset-0 z-[65] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col">
+    <div class="bg-paper w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col">
       <div class="border-b border-borderWarm px-5 py-3.5 flex justify-between items-center shrink-0">
         <div>
           <h2 class="font-bold text-base">다구 관리</h2>
@@ -260,7 +329,7 @@
         <button type="button" onclick="closeModal('teawareModal')" class="text-muted text-lg">✕</button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
-        <form onsubmit="addTeawareForm(event)" class="bg-paper border border-borderWarm rounded-xl p-3 space-y-2.5">
+        <form onsubmit="addTeawareForm(event)" class="bg-white border border-borderWarm rounded-xl p-3 space-y-2.5">
           <div class="grid grid-cols-3 gap-2">
             <select id="twType" class="h-9 px-2.5 rounded-lg border border-borderWarm bg-white text-xs">
               <option value="개완">개완</option>
@@ -270,17 +339,16 @@
           </div>
           <div class="flex gap-2">
             <input type="number" id="twCapacity" required placeholder="용량 (ml, 예: 130)" class="flex-1 h-9 px-2.5 rounded-lg border border-borderWarm bg-white text-xs" />
-            <button type="submit" class="h-9 px-4 rounded-lg bg-celadon text-white text-xs font-semibold">추가</button>
+            <button type="submit" class="h-9 px-4 rounded-lg bg-tea text-white text-xs font-semibold">추가</button>
           </div>
         </form>
-
         <div class="space-y-3 text-xs">
           <div>
-            <h3 class="font-bold text-celadonDark mb-1.5">개완</h3>
+            <h3 class="font-bold text-teaDark mb-1.5">개완</h3>
             <div id="twGaiwanList" class="space-y-1.5"></div>
           </div>
           <div>
-            <h3 class="font-bold text-celadonDark mb-1.5">티팟</h3>
+            <h3 class="font-bold text-teaDark mb-1.5">티팟</h3>
             <div id="twTeapotList" class="space-y-1.5"></div>
           </div>
         </div>
@@ -291,55 +359,67 @@
     </div>
   </div>
 
-  <!-- Brew Timer Modal (5s step) -->
-  <div id="brewTimerModal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col">
+  <!-- Brew Timer Modal with SVG Progress Ring & Large Tabular Numbers -->
+  <div id="brewTimerModal" class="hidden fixed inset-0 z-[60] bg-black/55 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-paper w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col">
       <div class="border-b border-borderWarm px-5 py-3.5 flex justify-between items-center shrink-0">
         <div>
           <h2 class="font-bold text-base">우림 타이머</h2>
           <p class="text-[11px] text-muted">세차 → 1포(15초) → 2포(20초) · 5초 단위 조절</p>
         </div>
-        <button type="button" onclick="closeBrewTimerModal()" class="text-muted text-lg">✕</button>
+        <button type="button" onclick="closeBrewTimerModal()" class="text-muted text-lg px-1">✕</button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
-        <div class="bg-paper border border-borderWarm rounded-2xl p-4 text-center space-y-3">
-          <div id="timerStageLabel" class="text-xs font-semibold text-celadonDark">1포 (15초) · 95℃</div>
-          <div id="timerDisplay" class="text-4xl font-bold tracking-wider text-ink">00:15</div>
-          <div class="flex items-center justify-center gap-2">
-            <button type="button" onclick="adjustTimerSeconds(-5)" class="h-9 px-3 rounded-xl border border-borderWarm bg-white text-xs font-semibold">-5초</button>
-            <button type="button" id="timerStartBtn" onclick="toggleBrewTimer()" class="h-9 px-5 rounded-xl bg-celadon text-white text-xs font-semibold">시작</button>
-            <button type="button" onclick="resetBrewTimer()" class="h-9 px-3 rounded-xl border border-borderWarm bg-white text-xs font-semibold">리셋</button>
-            <button type="button" onclick="adjustTimerSeconds(5)" class="h-9 px-3 rounded-xl border border-borderWarm bg-white text-xs font-semibold">+5초</button>
+        <div class="bg-white border border-borderWarm rounded-2xl p-5 flex flex-col items-center space-y-4">
+          <div id="timerStageLabel" class="px-3 py-1 rounded-full bg-teaLight text-teaDark text-xs font-bold">1포 (15초) · 95℃</div>
+
+          <!-- Circular SVG Progress Ring -->
+          <div class="relative w-52 h-52 flex items-center justify-center">
+            <svg class="w-52 h-52 -rotate-90" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="#EAEFE8" stroke-width="10"></circle>
+              <circle id="timerRing" cx="100" cy="100" r="88" fill="none" stroke="#3A4D39" stroke-width="10"
+                stroke-linecap="round" stroke-dasharray="552.92" stroke-dashoffset="0"
+                style="transition: stroke-dashoffset 0.35s linear, stroke 0.25s;"></circle>
+            </svg>
+            <div id="timerDisplay" class="absolute inset-0 flex items-center justify-center text-[3.5rem] leading-none font-bold tracking-tight text-ink tabular-nums">00:15</div>
           </div>
+
+          <!-- Large Touch-Friendly Buttons -->
+          <div class="w-full grid grid-cols-4 gap-2">
+            <button type="button" onclick="adjustTimerSeconds(-5)" class="h-12 rounded-xl border border-borderWarm bg-paper text-sm font-bold hover:bg-teaLight active:scale-95 transition">-5초</button>
+            <button type="button" id="timerStartBtn" onclick="toggleBrewTimer()" class="col-span-2 h-12 rounded-xl bg-accent text-white text-base font-bold hover:opacity-95 active:scale-95 transition">시작</button>
+            <button type="button" onclick="adjustTimerSeconds(5)" class="h-12 rounded-xl border border-borderWarm bg-paper text-sm font-bold hover:bg-teaLight active:scale-95 transition">+5초</button>
+          </div>
+          <button type="button" onclick="resetBrewTimer()" class="w-full h-10 rounded-xl border border-borderWarm bg-white text-xs font-semibold text-muted hover:text-ink">현재 회차 리셋</button>
         </div>
 
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold">회차별 우림 기록</span>
-          <button type="button" onclick="addBrewStep()" class="h-8 px-3 rounded-xl bg-celadonLight text-celadonDark text-xs font-semibold">+ 포 추가</button>
+          <button type="button" onclick="addBrewStep()" class="h-8 px-3 rounded-xl bg-teaLight text-teaDark text-xs font-semibold">+ 포 추가</button>
         </div>
         <div id="brewStepsList" class="space-y-2"></div>
       </div>
       <div class="border-t border-borderWarm px-5 py-3 bg-paper flex justify-end gap-2 shrink-0 rounded-b-2xl">
-        <button type="button" onclick="closeBrewTimerModal()" class="h-10 px-4 rounded-xl border border-borderWarm bg-white text-sm">닫기</button>
-        <button type="button" onclick="applyBrewStepsToTasting()" class="h-10 px-5 rounded-xl bg-celadon text-white text-sm font-semibold">시음 기록에 반영</button>
+        <button type="button" onclick="closeBrewTimerModal()" class="h-11 px-4 rounded-xl border border-borderWarm bg-white text-sm">닫기</button>
+        <button type="button" onclick="applyBrewStepsToTasting()" class="h-11 px-5 rounded-xl bg-tea text-white text-sm font-semibold">시음 기록에 반영</button>
       </div>
     </div>
   </div>
 
   <!-- FX Modal -->
   <div id="fxModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl">
+    <div class="bg-paper w-full max-w-sm rounded-2xl">
       <div class="border-b border-borderWarm px-5 py-3.5 flex justify-between items-center">
         <h2 class="font-bold text-base">환율 설정 (KRW)</h2>
         <button type="button" onclick="closeModal('fxModal')" class="text-muted text-lg">✕</button>
       </div>
       <form onsubmit="saveFxForm(event)" class="p-5 space-y-3">
-        <input type="number" step="0.1" id="fxUSD" required placeholder="USD" class="w-full h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-        <input type="number" step="0.01" id="fxJPY" required placeholder="JPY" class="w-full h-10 px-3 rounded-xl border border-borderWarm text-sm" />
-        <input type="number" step="0.1" id="fxCNY" required placeholder="CNY" class="w-full h-10 px-3 rounded-xl border border-borderWarm text-sm" />
+        <input type="number" step="0.1" id="fxUSD" required placeholder="USD" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+        <input type="number" step="0.01" id="fxJPY" required placeholder="JPY" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+        <input type="number" step="0.1" id="fxCNY" required placeholder="CNY" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
         <div class="flex gap-2 pt-2">
-          <button type="button" onclick="closeModal('fxModal')" class="flex-1 h-10 rounded-xl border border-borderWarm text-sm">취소</button>
-          <button type="submit" class="flex-1 h-10 rounded-xl bg-celadon text-white text-sm font-semibold">저장</button>
+          <button type="button" onclick="closeModal('fxModal')" class="flex-1 h-10 rounded-xl bg-white border border-borderWarm text-sm">취소</button>
+          <button type="submit" class="flex-1 h-10 rounded-xl bg-tea text-white text-sm font-semibold">저장</button>
         </div>
       </form>
     </div>
@@ -347,7 +427,7 @@
 
   <!-- Batch Modal -->
   <div id="batchModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl max-h-[94vh] flex flex-col">
+    <div class="bg-paper w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl max-h-[94vh] flex flex-col">
       <div class="border-b border-borderWarm px-5 py-3.5 flex justify-between items-center shrink-0">
         <div>
           <h2 class="font-bold text-base">스크린샷 일괄 등록 (Gemini AI)</h2>
@@ -356,7 +436,7 @@
         <button type="button" onclick="closeModal('batchModal')" class="text-muted text-lg">✕</button>
       </div>
       <div class="p-5 overflow-y-auto space-y-3.5 flex-1">
-        <div class="bg-paper border border-borderWarm rounded-xl p-3 flex flex-col sm:flex-row gap-2">
+        <div class="bg-white border border-borderWarm rounded-xl p-3 flex flex-col sm:flex-row gap-2">
           <input type="password" id="geminiApiKey" placeholder="Gemini API 키 (AIza...)"
             onchange="localStorage.setItem('darok_gemini_key', this.value.trim())"
             class="flex-1 h-9 px-3 rounded-lg border border-borderWarm bg-white text-xs" />
@@ -367,37 +447,30 @@
             <option value="gemini-2.0-flash">gemini-2.0-flash</option>
           </select>
         </div>
-
-        <div class="border-2 border-dashed border-borderWarm rounded-2xl p-5 text-center">
+        <div class="border-2 border-dashed border-borderWarm rounded-2xl p-5 text-center bg-white">
           <input type="file" id="batchFileInput" accept="image/*" multiple class="hidden" onchange="handleBatchFiles(this.files)" />
-          <button type="button" onclick="document.getElementById('batchFileInput').click()" class="h-10 px-4 rounded-xl bg-celadonLight text-celadonDark text-xs font-semibold">
-            이미지 선택하기
-          </button>
+          <button type="button" onclick="document.getElementById('batchFileInput').click()" class="h-10 px-4 rounded-xl bg-teaLight text-teaDark text-xs font-semibold">이미지 선택하기</button>
         </div>
-
         <div id="batchThumbs" class="flex flex-wrap gap-2"></div>
-
         <div class="flex items-center justify-between gap-2">
-          <button type="button" onclick="addEmptyBatchRow()" class="h-10 px-3 rounded-xl border border-borderWarm text-xs">+ 빈 행 추가</button>
+          <button type="button" onclick="addEmptyBatchRow()" class="h-10 px-3 rounded-xl bg-white border border-borderWarm text-xs">+ 빈 행 추가</button>
           <div class="flex gap-2">
             <button type="button" id="cancelAnalyzeBtn" onclick="cancelAnalysis()" class="hidden h-10 px-3 rounded-xl border border-red-200 text-red-600 text-xs">취소</button>
-            <button type="button" id="analyzeBtn" onclick="analyzeScreenshots()" class="h-10 px-5 rounded-xl bg-celadon text-white text-xs sm:text-sm font-semibold">AI 추출</button>
+            <button type="button" id="analyzeBtn" onclick="analyzeScreenshots()" class="h-10 px-5 rounded-xl bg-tea text-white text-xs sm:text-sm font-semibold">AI 추출</button>
           </div>
         </div>
-
-        <div id="batchStatus" class="hidden text-xs p-3 rounded-xl bg-paper border border-borderWarm text-ink whitespace-pre-wrap"></div>
-
+        <div id="batchStatus" class="hidden text-xs p-3 rounded-xl bg-white border border-borderWarm text-ink whitespace-pre-wrap"></div>
         <div id="batchReviewWrap" class="hidden space-y-2">
           <div class="flex justify-between text-xs font-semibold">
             <span>추출 결과</span>
-            <span id="batchCountLabel" class="text-celadon"></span>
+            <span id="batchCountLabel" class="text-tea"></span>
           </div>
           <div id="batchReviewList" class="space-y-2"></div>
         </div>
       </div>
       <div class="border-t border-borderWarm px-5 py-3 bg-paper flex justify-end gap-2 shrink-0 rounded-b-2xl">
         <button type="button" onclick="closeModal('batchModal')" class="h-10 px-4 rounded-xl border border-borderWarm bg-white text-sm">닫기</button>
-        <button type="button" onclick="saveBatchItems()" class="h-10 px-5 rounded-xl bg-celadon text-white text-sm font-semibold">일괄 등록</button>
+        <button type="button" onclick="saveBatchItems()" class="h-10 px-5 rounded-xl bg-tea text-white text-sm font-semibold">일괄 등록</button>
       </div>
     </div>
   </div>
@@ -406,14 +479,16 @@
     <div id="categoryChips" class="max-w-4xl mx-auto px-3 py-2.5 flex gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory"></div>
   </nav>
 
-  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-ink text-white text-xs font-medium"></div>
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-xl bg-ink text-white text-xs font-medium shadow-lg"></div>
 
   <script>
     const CATEGORIES = ['전체', '홍차(中)', '홍차(洋)', '우롱차', '녹차', '백차', '기타'];
+    const PRESET_TAGS = ['꽃향', '과일향', '꿀향', '탄배', '풀향', '단맛', '고소함', '구수함', '깔끔함', '크리미함', '암운', '여운김'];
     const STORAGE_KEY = 'darok_tea_data_v1';
     const FX_KEY = 'darok_fx_rates_v1';
     const PREFS_KEY = 'darok_last_prefs_v1';
     const TEAWARE_KEY = 'darok_teaware_v1';
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 88;
 
     const DEFAULT_TEAWARE = [
       { id: 'tw_g1', type: '개완', name: '한문당 소여의', capacity: 105 },
@@ -443,7 +518,16 @@
       lastPrefs[key] = val;
       localStorage.setItem(PREFS_KEY, JSON.stringify(lastPrefs));
     };
-    const formatStarRating = (val) => {
+
+    const getCategoryBadgeStyle = (cat) => {
+      if (cat === '녹차') return 'background:#E8F3E8;color:#2E5930;';
+      if (cat === '홍차(中)' || cat === '홍차(洋)') return 'background:#FCECE8;color:#8E3B27;';
+      if (cat === '우롱차') return 'background:#FBF3E4;color:#8A5A1A;';
+      if (cat === '백차') return 'background:#F2F4F7;color:#475467;';
+      return 'background:#EAEFE8;color:#2C3E2E;';
+    };
+
+    const formatStarIcons = (val) => {
       const n = parseFloat(val);
       if (!Number.isFinite(n) || n <= 0) return '';
       const rounded = Math.round(n * 2) / 2;
@@ -452,11 +536,36 @@
       const empty = Math.max(0, 5 - full - half);
       return `${'★'.repeat(full)}${half ? '⯪' : ''}${'☆'.repeat(empty)} ${rounded.toFixed(1)}`;
     };
-    const getLatestRating = (t) => {
-      if (!t.tastings?.length) return null;
-      const sorted = [...t.tastings].sort((a,b) => (b.date||'').localeCompare(a.date||''));
-      const r = parseFloat(sorted[0].rating);
-      return Number.isFinite(r) ? Math.round(r * 2) / 2 : null;
+
+    const getRatingStats = (t) => {
+      const valid = (t.tastings || []).map(x => parseFloat(x.rating)).filter(n => Number.isFinite(n) && n > 0);
+      if (!valid.length) return null;
+      const avg = valid.reduce((a, b) => a + b, 0) / valid.length;
+      return { avg: Math.round(avg * 2) / 2, count: valid.length };
+    };
+
+    const getTopTags = (t, limit = 3) => {
+      const counts = new Map();
+      for (const x of (t.tastings || [])) {
+        for (const tag of (x.tags || [])) {
+          const clean = String(tag || '').trim().replace(/^#/, '');
+          if (!clean) continue;
+          counts.set(clean, (counts.get(clean) || 0) + 1);
+        }
+      }
+      return [...counts.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
+        .slice(0, limit)
+        .map(([tag]) => tag);
+    };
+
+    const calcDaysSince = (dateStr) => {
+      if (!dateStr) return null;
+      const d = new Date(dateStr + 'T00:00:00');
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const diff = Math.floor((now - d) / 86400000);
+      return Number.isFinite(diff) && diff >= 0 ? diff : null;
     };
 
     let fxRates = (() => {
@@ -471,7 +580,7 @@
       const sample = [{
         id:'tea_1', name:'마르코 폴로', brand:'마리아쥬 프레르', category:'홍차(洋)',
         purchases:[{ id:'p_1', date:'2026-11-10', openDate:'2026-11-15', currency:'JPY', price:3888, priceKrw:36158, weight:100, vendor:'긴자 본점', memo:'틴케이스' }],
-        tastings:[{ id:'t_1', date:'2026-11-16', rating:5, memo:'달콤한 베리향' }]
+        tastings:[{ id:'t_1', date:'2026-11-16', rating:5, tags:['과일향','꽃향','단맛'], memo:'달콤한 베리향' }]
       }];
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sample));
       return sample;
@@ -481,6 +590,7 @@
     let selectedBrand = 'ALL';
     let currentTeaId = null;
     let mainTab = 'teas';
+    let draftTags = [];
     let batchImages = [];
     let batchItems = [];
     let activeAbortController = null;
@@ -504,7 +614,7 @@
       const krw = getPurchaseKrw(p);
       const w = parseFloat(p.weight);
       if (!Number.isFinite(w) || w <= 0) {
-        return krw > 0 ? `${Math.round(krw).toLocaleString()}원 (중량 미기재)` : '가격 미기록';
+        return krw > 0 ? `${Math.round(krw).toLocaleString()}원` : '가격 미기록';
       }
       const per100g = Math.round((krw / w) * 100);
       return `100g당 ${per100g.toLocaleString()}원`;
@@ -533,19 +643,31 @@
       const p = getLatestPurchase(t);
       return Boolean(p?.finishedDate || t.purchases.every(x => Boolean(x.finishedDate)));
     }
-    function toggleBackupMenu(e) {
+    function getStorageBadgeHtml(t) {
+      const p = getLatestPurchase(t);
+      if (isTeaFinished(t)) {
+        return `<span class="px-2 py-0.5 rounded-full bg-stone-200 text-stone-700 text-[11px] font-semibold">완음</span>`;
+      }
+      if (p?.openDate) {
+        const d = calcDaysSince(p.openDate);
+        return `<span class="px-2 py-0.5 rounded-full bg-teaLight text-teaDark text-[11px] font-medium">개봉됨${d !== null ? ` (D+${d})` : ''}</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-full bg-accentSoft text-accent text-[11px] font-semibold">미개봉</span>`;
+    }
+
+    function toggleUtilityMenu(e) {
       e?.stopPropagation();
-      document.getElementById('backupMenu')?.classList.toggle('hidden');
+      document.getElementById('utilityMenu')?.classList.toggle('hidden');
     }
-    function closeBackupMenu() {
-      document.getElementById('backupMenu')?.classList.add('hidden');
+    function closeUtilityMenu() {
+      document.getElementById('utilityMenu')?.classList.add('hidden');
     }
-    document.addEventListener('click', () => closeBackupMenu());
+    document.addEventListener('click', () => closeUtilityMenu());
 
     function renderCategoryChips() {
       document.getElementById('categoryChips').innerHTML = CATEGORIES.map(c =>
         `<button type="button" onclick="selectedCategory='${esc(c)}';renderCategoryChips();renderList();"
-          class="snap-start shrink-0 h-9 px-4 rounded-full text-xs font-semibold border transition ${c===selectedCategory?'bg-celadon text-white border-celadon shadow-sm':'bg-white text-muted border-borderWarm hover:border-celadon/50'}">${esc(c)}</button>`
+          class="snap-start shrink-0 h-9 px-4 rounded-full text-xs font-semibold border transition ${c===selectedCategory?'bg-tea text-white border-tea shadow-sm':'bg-white text-muted border-borderWarm hover:border-tea/50'}">${esc(c)}</button>`
       ).join('');
     }
 
@@ -577,7 +699,8 @@
         const b = (t.brand||'').trim() || '미분류';
         if (bVal !== 'ALL' && b !== bVal) return false;
         if (!q) return true;
-        return [t.name, b, t.category, ...(t.purchases||[]).map(p => `${p.vendor||''} ${p.memo||''}`)].join(' ').toLowerCase().includes(q);
+        const tags = (t.tastings || []).flatMap(x => x.tags || []).join(' ');
+        return [t.name, b, t.category, tags, ...(t.purchases||[]).map(p => `${p.vendor||''} ${p.memo||''}`)].join(' ').toLowerCase().includes(q);
       });
 
       list.sort((a,b) => {
@@ -604,43 +727,60 @@
 
       grid.innerHTML = list.map(t => {
         const p = getLatestPurchase(t);
-        const rating = getLatestRating(t);
-        return `<article onclick="openDetail('${t.id}')" class="bg-white rounded-2xl border border-borderWarm p-4 hover:border-celadon cursor-pointer space-y-2">
-          <div class="flex justify-between items-center text-xs"><span class="px-2 py-0.5 rounded-full bg-celadonLight text-celadonDark font-semibold">${esc(t.category)}</span><span class="text-muted">${esc(t.brand||'미분류')}</span></div>
-          <div class="flex justify-between items-center gap-2">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <h3 class="font-bold text-base truncate">${esc(t.name)}</h3>
-              ${isTeaFinished(t) ? `<span class="shrink-0 px-1.5 py-0.5 rounded-md bg-stone-200 text-ink text-[10px] font-semibold">다 마심</span>` : ''}
+        const finished = isTeaFinished(t);
+        const stats = getRatingStats(t);
+        const topTags = getTopTags(t, 3);
+        const subMeta = [
+          t.brand || '미분류',
+          p?.weight ? `${p.weight}g` : '',
+          p ? formatPricePer100gKrw(p) : ''
+        ].filter(Boolean).join(' · ');
+
+        return `<article onclick="openDetail('${t.id}')" class="bg-white rounded-2xl border border-borderWarm p-4 hover:border-tea cursor-pointer flex flex-col gap-2.5 transition ${finished ? 'opacity-65' : ''}">
+          <!-- 1단: 메타 태그 & 평점 -->
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-full font-semibold shrink-0" style="${getCategoryBadgeStyle(t.category)}">${esc(t.category)}</span>
+              ${getStorageBadgeHtml(t)}
             </div>
-            ${rating !== null ? `<span class="shrink-0 text-xs font-semibold text-accentWarm">★ ${rating.toFixed(1)}</span>` : ''}
+            ${stats ? `<span class="shrink-0 text-xs font-bold text-accent tabular-nums">★ ${stats.avg.toFixed(1)} <span class="font-normal text-muted">(${stats.count})</span></span>` : '<span class="text-[11px] text-muted shrink-0">미시음</span>'}
           </div>
-          <div class="flex justify-between items-end pt-2 border-t border-borderWarm/60 text-xs">
-            <span>${p ? `<b>${esc(formatPricePer100gKrw(p))}</b>` : '가격 미기록'}</span>
-            <span class="text-muted">${p?.openDate ? `개봉 ${p.openDate}` : (p?.date ? `구매 ${p.date}` : '')}</span>
+          <!-- 2단: 차 이름 & 브랜드/가성비 -->
+          <div class="space-y-0.5 min-w-0">
+            <h3 class="font-bold text-[17px] leading-snug text-ink truncate">${esc(t.name)}</h3>
+            <p class="text-xs text-muted truncate">${esc(subMeta)}</p>
+          </div>
+          <!-- 3단: 핵심 키워드 & [+ 시음] 퀵 버튼 -->
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-borderWarm/60">
+            <div class="flex flex-wrap gap-1 min-w-0">
+              ${topTags.length
+                ? topTags.map(tag => `<span class="px-2 py-0.5 rounded-md bg-paper border border-borderWarm text-[11px] text-teaDark">#${esc(tag)}</span>`).join('')
+                : `<span class="text-[11px] text-muted">시음 태그 없음</span>`}
+            </div>
+            <button type="button" onclick="event.stopPropagation();openQuickTasting('${t.id}')"
+              class="shrink-0 h-8 px-3 rounded-lg border border-tea text-tea text-xs font-semibold hover:bg-tea hover:text-white transition">+ 시음</button>
           </div>
         </article>`;
       }).join('');
     }
 
-    function showDetailUI(id) {
-      currentTeaId = id;
-      document.getElementById('listView').classList.add('hidden');
-      document.getElementById('bottomCategoryNav').classList.add('hidden');
-      document.getElementById('detailView').classList.remove('hidden');
-      renderDetail();
-      window.scrollTo({ top:0 });
+    function openQuickTasting(teaId) {
+      currentTeaId = teaId;
+      openAddTastingModal();
     }
+
     function switchMainTab(tab) {
       mainTab = tab;
       const isTeas = tab === 'teas';
       document.getElementById('tabTeasBtn').className = isTeas
-        ? 'px-4 py-1.5 rounded-lg bg-celadon text-white'
-        : 'px-4 py-1.5 rounded-lg text-muted hover:text-ink';
+        ? 'px-4 py-1.5 rounded-lg bg-tea text-white transition'
+        : 'px-4 py-1.5 rounded-lg text-muted hover:text-ink transition';
       document.getElementById('tabTastingsBtn').className = !isTeas
-        ? 'px-4 py-1.5 rounded-lg bg-celadon text-white'
-        : 'px-4 py-1.5 rounded-lg text-muted hover:text-ink';
+        ? 'px-4 py-1.5 rounded-lg bg-tea text-white transition'
+        : 'px-4 py-1.5 rounded-lg text-muted hover:text-ink transition';
       document.getElementById('teaFiltersSection').classList.toggle('hidden', !isTeas);
       document.getElementById('bottomCategoryNav').classList.toggle('hidden', !isTeas);
+      document.getElementById('countLabel').classList.toggle('hidden', !isTeas);
       document.getElementById('tastingsTimelineSection').classList.toggle('hidden', isTeas);
       if (!isTeas) renderTastingsTimeline();
       else renderList();
@@ -653,11 +793,10 @@
         for (const x of (t.tastings || [])) {
           const twLabel = x.teawareName
             ? `${x.teawareType ? `${x.teawareType} · ` : ''}${x.teawareName}${x.teawareCapacity ? ` (${x.teawareCapacity})` : ''}`
-            : (x.gaiwanMl ? `개완 ${x.gaiwanMl}ml` : '');
-          const brewText = Array.isArray(x.brewSteps) && x.brewSteps.length
-            ? x.brewSteps.map(s => `${s.label}(${s.seconds}s${s.temp?`/${s.temp}℃`:''})`).join(' → ')
             : '';
-          const hay = [t.name, t.brand || '', t.category || '', twLabel, brewText, x.memo || ''].join(' ').toLowerCase();
+          const brewText = (x.brewNote || '').trim();
+          const tagsText = (x.tags || []).map(tag => `#${tag}`).join(' ');
+          const hay = [t.name, t.brand || '', t.category || '', twLabel, brewText, tagsText, x.memo || ''].join(' ').toLowerCase();
           if (q && !hay.includes(q)) continue;
           entries.push({ tea: t, tasting: x, twLabel, brewText });
         }
@@ -677,25 +816,27 @@
       }
       container.innerHTML = [...grouped.entries()].map(([date, list]) => `
         <div class="space-y-2">
-          <div class="sticky top-14 z-10 inline-flex items-center px-3 py-1 rounded-full bg-celadonLight text-celadonDark text-xs font-bold border border-celadon/20">${esc(date)} · ${list.length}건</div>
+          <div class="sticky top-14 z-10 inline-flex items-center px-3 py-1 rounded-full bg-teaLight text-teaDark text-xs font-bold border border-tea/20">${esc(date)} · ${list.length}건</div>
           <div class="space-y-2.5">
             ${list.map(({ tea, tasting, twLabel, brewText }) => {
               const meta = [
+                twLabel,
                 tasting.waterTemp ? `${tasting.waterTemp}℃` : '',
-                tasting.teaGrams ? `${tasting.teaGrams}g` : '',
-                twLabel
+                tasting.teaGrams ? `${tasting.teaGrams}g` : ''
               ].filter(Boolean).join(' · ');
-              return `<article onclick="openDetail('${tea.id}')" class="bg-white rounded-2xl border border-borderWarm p-4 hover:border-celadon cursor-pointer space-y-1.5 text-xs">
+              const tags = Array.isArray(tasting.tags) ? tasting.tags : [];
+              return `<article onclick="openDetail('${tea.id}')" class="bg-white rounded-2xl border border-borderWarm p-4 hover:border-tea cursor-pointer space-y-1.5 text-xs">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="px-2 py-0.5 rounded-full bg-celadonLight text-celadonDark font-semibold shrink-0">${esc(tea.category)}</span>
+                    <span class="px-2 py-0.5 rounded-full font-semibold shrink-0" style="${getCategoryBadgeStyle(tea.category)}">${esc(tea.category)}</span>
                     <b class="text-sm truncate">${esc(tea.name)}</b>
                     <span class="text-muted truncate">${esc(tea.brand || '미분류')}</span>
                   </div>
-                  <span class="text-accentWarm font-semibold shrink-0">${esc(formatStarRating(tasting.rating ?? 5))}</span>
+                  <span class="text-accent font-semibold shrink-0 tabular-nums">${esc(formatStarIcons(tasting.rating ?? 5))}</span>
                 </div>
                 ${meta ? `<div class="text-muted">${esc(meta)}</div>` : ''}
-                ${brewText ? `<div class="text-celadonDark bg-paper px-2.5 py-1 rounded-lg border border-borderWarm">우림: ${esc(brewText)}</div>` : ''}
+                ${tags.length ? `<div class="flex flex-wrap gap-1">${tags.map(tag => `<span class="px-2 py-0.5 rounded-md bg-paper border border-borderWarm text-[11px] text-teaDark">#${esc(tag)}</span>`).join('')}</div>` : ''}
+                ${brewText ? `<div class="text-teaDark bg-paper px-2.5 py-1 rounded-lg border border-borderWarm">우림: ${esc(brewText)}</div>` : ''}
                 <p class="whitespace-pre-wrap text-ink">${esc(tasting.memo)}</p>
               </article>`;
             }).join('')}
@@ -704,6 +845,14 @@
       `).join('');
     }
 
+    function showDetailUI(id) {
+      currentTeaId = id;
+      document.getElementById('listView').classList.add('hidden');
+      document.getElementById('bottomCategoryNav').classList.add('hidden');
+      document.getElementById('detailView').classList.remove('hidden');
+      renderDetail();
+      window.scrollTo({ top:0 });
+    }
     function showListUI() {
       currentTeaId = null;
       document.getElementById('detailView').classList.add('hidden');
@@ -724,11 +873,8 @@
       showListUI();
     }
     window.addEventListener('popstate', (e) => {
-      if (e.state?.view === 'detail' && e.state?.teaId) {
-        showDetailUI(e.state.teaId);
-      } else {
-        showListUI();
-      }
+      if (e.state?.view === 'detail' && e.state?.teaId) showDetailUI(e.state.teaId);
+      else showListUI();
     });
 
     function renderDetail() {
@@ -736,21 +882,29 @@
       if (!t) return closeDetail();
       const purchases = [...(t.purchases||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
       const tastings = [...(t.tastings||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+      const topTags = getTopTags(t, 5);
 
       document.getElementById('detailContent').innerHTML = `
-        <div class="bg-white rounded-2xl border border-borderWarm p-5">
-          <div class="text-xs text-muted mb-1">${esc(t.category)} · ${esc(t.brand||'미분류')}</div>
+        <div class="bg-white rounded-2xl border border-borderWarm p-5 space-y-2">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-full font-semibold" style="${getCategoryBadgeStyle(t.category)}">${esc(t.category)}</span>
+              ${getStorageBadgeHtml(t)}
+            </div>
+            <span class="text-muted">${esc(t.brand||'미분류')}</span>
+          </div>
           <h2 class="text-xl font-bold">${esc(t.name)}</h2>
+          ${topTags.length ? `<div class="flex flex-wrap gap-1 pt-1">${topTags.map(tag => `<span class="px-2 py-0.5 rounded-md bg-paper border border-borderWarm text-[11px] text-teaDark">#${esc(tag)}</span>`).join('')}</div>` : ''}
         </div>
         <div class="bg-white rounded-2xl border border-borderWarm p-5 space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-sm">구매 이력 (${purchases.length})</h3>
-            <button type="button" onclick="openAddPurchaseModal()" class="h-8 px-3 rounded-xl bg-celadonLight text-celadonDark text-xs font-semibold">+ 추가</button>
+            <button type="button" onclick="openAddPurchaseModal()" class="h-8 px-3 rounded-xl bg-teaLight text-teaDark text-xs font-semibold">+ 추가</button>
           </div>
           ${purchases.length ? purchases.map(p => {
             return `<div class="p-3 rounded-xl bg-paper border border-borderWarm text-xs space-y-1">
-              <div class="flex justify-between"><b>구매 ${esc(p.date||'-')} ${p.openDate?`· 개봉 ${esc(p.openDate)}`:''} ${p.finishedDate?`· 다 마심 ${esc(p.finishedDate)}`:''}</b>
-                <span class="space-x-2"><button onclick="openEditPurchaseModal('${p.id}')" class="text-celadon">수정</button><button onclick="deletePurchase('${p.id}')" class="text-red-500">삭제</button></span>
+              <div class="flex justify-between gap-2"><b>구매 ${esc(p.date||'-')} ${p.openDate?`· 개봉 ${esc(p.openDate)}`:''} ${p.finishedDate?`· 완음 ${esc(p.finishedDate)}`:''}</b>
+                <span class="space-x-2 shrink-0"><button onclick="openEditPurchaseModal('${p.id}')" class="text-tea">수정</button><button onclick="deletePurchase('${p.id}')" class="text-red-500">삭제</button></span>
               </div>
               <div><b>${esc(formatPricePer100gKrw(p))}</b> <span class="text-muted">(${esc(formatOriginalPrice(p.price, p.currency))}${p.weight?` · ${p.weight}g`:''})</span></div>
               ${p.vendor?`<div class="text-muted">구매처: ${esc(p.vendor)}</div>`:''}
@@ -761,24 +915,26 @@
         <div class="bg-white rounded-2xl border border-borderWarm p-5 space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-sm">시음 기록 (${tastings.length})</h3>
-            <button type="button" onclick="openAddTastingModal()" class="h-8 px-3 rounded-xl bg-celadonLight text-celadonDark text-xs font-semibold">+ 추가</button>
+            <button type="button" onclick="openAddTastingModal()" class="h-8 px-3 rounded-xl bg-teaLight text-teaDark text-xs font-semibold">+ 추가</button>
           </div>
           ${tastings.length ? tastings.map(x => {
             const twLabel = x.teawareName
               ? `${x.teawareType ? `${x.teawareType} · ` : ''}${x.teawareName}${x.teawareCapacity ? ` (${x.teawareCapacity})` : ''}`
-              : (x.gaiwanMl ? `개완 ${x.gaiwanMl}ml` : '');
+              : '';
             const meta = [
+              twLabel,
               x.waterTemp ? `${x.waterTemp}℃` : '',
-              x.teaGrams ? `${x.teaGrams}g` : '',
-              twLabel
+              x.teaGrams ? `${x.teaGrams}g` : ''
             ].filter(Boolean).join(' · ');
             const brewText = (x.brewNote || '').trim();
-            return `<div class="p-3 rounded-xl bg-paper border border-borderWarm text-xs space-y-1">
-              <div class="flex justify-between"><b>${esc(x.date)} · <span class="text-accentWarm">${esc(formatStarRating(x.rating ?? 5))}</span></b>
-                <span class="space-x-2"><button onclick="openEditTastingModal('${x.id}')" class="text-celadon">수정</button><button onclick="deleteTasting('${x.id}')" class="text-red-500">삭제</button></span>
+            const tags = Array.isArray(x.tags) ? x.tags : [];
+            return `<div class="p-3 rounded-xl bg-paper border border-borderWarm text-xs space-y-1.5">
+              <div class="flex justify-between gap-2"><b>${esc(x.date)} · <span class="text-accent tabular-nums">${esc(formatStarIcons(x.rating ?? 5))}</span></b>
+                <span class="space-x-2 shrink-0"><button onclick="openEditTastingModal('${x.id}')" class="text-tea">수정</button><button onclick="deleteTasting('${x.id}')" class="text-red-500">삭제</button></span>
               </div>
               ${meta ? `<div class="text-muted">${esc(meta)}</div>` : ''}
-              ${brewText ? `<div class="text-celadonDark bg-white px-2 py-1 rounded border border-borderWarm">우림: ${esc(brewText)}</div>` : ''}
+              ${tags.length ? `<div class="flex flex-wrap gap-1">${tags.map(tag => `<span class="px-2 py-0.5 rounded-md bg-white border border-borderWarm text-[11px] text-teaDark">#${esc(tag)}</span>`).join('')}</div>` : ''}
+              ${brewText ? `<div class="text-teaDark bg-white px-2.5 py-1 rounded border border-borderWarm">우림: ${esc(brewText)}</div>` : ''}
               <p class="whitespace-pre-wrap">${esc(x.memo)}</p>
             </div>`;
           }).join('') : '<p class="text-xs text-muted">시음 기록이 없습니다.</p>'}
@@ -810,8 +966,7 @@
     }
 
     function openEditTeaModal() {
-      const t = teas.find(x => x.id === currentTeaId);
-      if (!t) return;
+      const t = teas.find(x => x.id === currentTeaId); if (!t) return;
       document.getElementById('teaModalTitle').textContent = '차 수정';
       document.getElementById('editTeaId').value = t.id;
       document.getElementById('teaNameInput').value = t.name;
@@ -876,8 +1031,7 @@
     }
     function openEditPurchaseModal(pid) {
       const t = teas.find(x => x.id === currentTeaId);
-      const p = t?.purchases.find(x => x.id === pid);
-      if (!p) return;
+      const p = t?.purchases.find(x => x.id === pid); if (!p) return;
       document.getElementById('editPurchaseId').value = p.id;
       document.getElementById('pDate').value = p.date || '';
       document.getElementById('pOpenDate').value = p.openDate || '';
@@ -917,6 +1071,38 @@
       saveTeas(); renderDetail(); showToast('삭제됨');
     }
 
+    // --- Tasting helpers: Slider, Chips, Tags ---
+    function updateRatingDisplay(val) {
+      document.getElementById('tRatingDisplay').textContent = formatStarIcons(val);
+    }
+    function setTempChip(val) {
+      document.getElementById('tWaterTemp').value = val;
+    }
+    function setWeightChip(val) {
+      document.getElementById('tTeaGrams').value = val;
+    }
+    function renderTastingTagChips() {
+      const all = [...new Set([...PRESET_TAGS, ...draftTags])];
+      document.getElementById('tastingTagChips').innerHTML = all.map(tag => {
+        const active = draftTags.includes(tag);
+        return `<button type="button" onclick="toggleTastingTag(${JSON.stringify(tag).replace(/"/g,'&quot;')})"
+          class="px-2.5 py-1 rounded-full text-xs font-medium border transition ${active ? 'bg-tea text-white border-tea' : 'bg-white text-muted border-borderWarm hover:border-tea/50'}">#${esc(tag)}</button>`;
+      }).join('');
+    }
+    function toggleTastingTag(tag) {
+      if (draftTags.includes(tag)) draftTags = draftTags.filter(x => x !== tag);
+      else draftTags.push(tag);
+      renderTastingTagChips();
+    }
+    function addCustomTag() {
+      const input = document.getElementById('customTagInput');
+      const val = input.value.trim().replace(/^#/, '');
+      if (!val) return;
+      if (!draftTags.includes(val)) draftTags.push(val);
+      input.value = '';
+      renderTastingTagChips();
+    }
+
     let draftBrewSteps = [];
     let timerAppliedThisSession = false;
     let timerInterval = null;
@@ -934,10 +1120,10 @@
       if (!Array.isArray(steps) || !steps.length) return '';
       return steps.map(s => `${s.label} ${s.seconds}초${s.temp?`(${s.temp}℃)`:''}`).join(' → ');
     }
-
     function clearBrewNote() {
       document.getElementById('tBrewNote').value = '';
       draftBrewSteps = [];
+      timerAppliedThisSession = false;
     }
 
     function populateTeawareSelect(selectedType = null, selectedId = null) {
@@ -953,9 +1139,7 @@
       idSel.innerHTML = list.map(tw =>
         `<option value="${esc(tw.id)}">${esc(tw.name)} (${esc(tw.capacity)})</option>`
       ).join('');
-      if (selectedId && list.some(tw => tw.id === selectedId)) {
-        idSel.value = selectedId;
-      }
+      if (selectedId && list.some(tw => tw.id === selectedId)) idSel.value = selectedId;
     }
 
     function openTeawareModal() {
@@ -965,26 +1149,20 @@
       renderTeawareLists();
       openModal('teawareModal');
     }
-
     function renderTeawareLists() {
       const renderGroup = (type, targetId) => {
         const rows = teawares.filter(tw => tw.type === type);
         const el = document.getElementById(targetId);
-        if (!rows.length) {
-          el.innerHTML = '<p class="text-muted">등록된 항목이 없습니다.</p>';
-          return;
-        }
+        if (!rows.length) { el.innerHTML = '<p class="text-muted">등록된 항목이 없습니다.</p>'; return; }
         el.innerHTML = rows.map(tw => `
-          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-paper border border-borderWarm">
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-borderWarm">
             <span><b>${esc(tw.name)}</b> <span class="text-muted">(${esc(tw.capacity)})</span></span>
             <button type="button" onclick="deleteTeaware('${tw.id}')" class="text-red-500">삭제</button>
-          </div>
-        `).join('');
+          </div>`).join('');
       };
       renderGroup('개완', 'twGaiwanList');
       renderGroup('티팟', 'twTeapotList');
     }
-
     function addTeawareForm(e) {
       e.preventDefault();
       const type = document.getElementById('twType').value;
@@ -992,32 +1170,32 @@
       const capacity = Number(document.getElementById('twCapacity').value);
       if (!name || !capacity) return;
       const item = { id: uid('tw'), type, name, capacity };
-      teawares.push(item);
-      saveTeawares();
+      teawares.push(item); saveTeawares();
       document.getElementById('twName').value = '';
       document.getElementById('twCapacity').value = '';
       renderTeawareLists();
       populateTeawareSelect(type, item.id);
       showToast('다구 추가됨');
     }
-
     function deleteTeaware(id) {
       teawares = teawares.filter(tw => tw.id !== id);
-      saveTeawares();
-      renderTeawareLists();
-      populateTeawareSelect();
+      saveTeawares(); renderTeawareLists(); populateTeawareSelect();
       showToast('다구 삭제됨');
     }
 
     function openAddTastingModal() {
+      const t = teas.find(x => x.id === currentTeaId);
+      document.getElementById('tastingTeaSubtitle').textContent = t ? `${t.name} · ${t.brand || '미분류'}` : '';
       document.getElementById('editTastingId').value = '';
       document.getElementById('tDate').value = getLastPref('date', todayStr());
       document.getElementById('tRating').value = '5';
+      updateRatingDisplay(5);
       document.getElementById('tWaterTemp').value = '';
       document.getElementById('tTeaGrams').value = '';
-      const lastType = getLastPref('teawareType', '개완');
-      const lastId = getLastPref('teawareId', '');
-      populateTeawareSelect(lastType, lastId);
+      populateTeawareSelect(getLastPref('teawareType', '개완'), getLastPref('teawareId', ''));
+      draftTags = [];
+      renderTastingTagChips();
+      document.getElementById('customTagInput').value = '';
       document.getElementById('tBrewNote').value = '';
       document.getElementById('tMemo').value = '';
       draftBrewSteps = [];
@@ -1027,13 +1205,19 @@
     function openEditTastingModal(tid) {
       const t = teas.find(x => x.id === currentTeaId);
       const x = t?.tastings.find(y => y.id === tid); if (!x) return;
+      document.getElementById('tastingTeaSubtitle').textContent = t ? `${t.name} · ${t.brand || '미분류'}` : '';
       document.getElementById('editTastingId').value = x.id;
       document.getElementById('tDate').value = x.date;
-      document.getElementById('tRating').value = String(x.rating||5);
+      const r = x.rating || 5;
+      document.getElementById('tRating').value = String(r);
+      updateRatingDisplay(r);
       document.getElementById('tWaterTemp').value = x.waterTemp ?? '';
       document.getElementById('tTeaGrams').value = x.teaGrams ?? '';
       populateTeawareSelect(x.teawareType || '개완', x.teawareId || '');
-      document.getElementById('tBrewNote').value = (x.brewNote || '').trim() || formatBrewStepsText(x.brewSteps);
+      draftTags = Array.isArray(x.tags) ? [...x.tags] : [];
+      renderTastingTagChips();
+      document.getElementById('customTagInput').value = '';
+      document.getElementById('tBrewNote').value = (x.brewNote || '').trim();
       document.getElementById('tMemo').value = x.memo;
       draftBrewSteps = Array.isArray(x.brewSteps) ? x.brewSteps.map(s => ({ ...s })) : [];
       timerAppliedThisSession = false;
@@ -1060,15 +1244,21 @@
         teawareId: twId,
         teawareName: twObj ? twObj.name : '',
         teawareCapacity: twObj ? twObj.capacity : '',
+        tags: [...draftTags],
         brewNote: document.getElementById('tBrewNote').value.trim(),
         brewSteps: timerAppliedThisSession ? draftBrewSteps.map(s => ({ ...s })) : [],
         memo: document.getElementById('tMemo').value.trim()
       };
       if (tid) { const i = t.tastings.findIndex(x=>x.id===tid); if (i>=0) t.tastings[i]=obj; }
       else t.tastings.push(obj);
-      saveTeas(); closeModal('tastingModal'); renderDetail(); showToast('저장됨');
+      saveTeas(); closeModal('tastingModal');
+      if (!document.getElementById('detailView').classList.contains('hidden')) renderDetail();
+      else if (mainTab === 'tastings') renderTastingsTimeline();
+      else renderList();
+      showToast('저장됨');
     }
 
+    // --- Brew Timer with Progress Ring ---
     function openBrewTimerModal() {
       if (!draftBrewSteps.length) draftBrewSteps = defaultBrewSteps();
       const tempVal = Number(document.getElementById('tWaterTemp').value) || 95;
@@ -1078,10 +1268,7 @@
       renderBrewTimerUI();
       openModal('brewTimerModal');
     }
-    function closeBrewTimerModal() {
-      stopBrewTimer();
-      closeModal('brewTimerModal');
-    }
+    function closeBrewTimerModal() { stopBrewTimer(); closeModal('brewTimerModal'); }
     function stopBrewTimer() {
       timerRunning = false;
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
@@ -1117,8 +1304,7 @@
     }
     function adjustTimerSeconds(delta) {
       stopBrewTimer();
-      const cur = draftBrewSteps[timerActiveIndex];
-      if (!cur) return;
+      const cur = draftBrewSteps[timerActiveIndex]; if (!cur) return;
       const next = Math.max(5, (Number(cur.seconds) || 15) + delta);
       cur.seconds = next;
       timerRemaining = next;
@@ -1143,9 +1329,7 @@
         if (idx === timerActiveIndex) { stopBrewTimer(); timerRemaining = s.seconds; }
       } else if (field === 'temp') {
         s.temp = Number(val) || 95;
-      } else {
-        s.label = val;
-      }
+      } else s.label = val;
       renderBrewTimerUI();
     }
     function removeBrewStep(idx) {
@@ -1158,33 +1342,37 @@
     }
     function renderBrewTimerUI() {
       const cur = draftBrewSteps[timerActiveIndex] || { label: '1포', seconds: 15, temp: 95 };
+      const total = Math.max(1, Number(cur.seconds) || 15);
+      const ratio = Math.max(0, Math.min(1, timerRemaining / total));
+      const offset = RING_CIRCUMFERENCE * (1 - ratio);
+      const ring = document.getElementById('timerRing');
+      if (ring) {
+        ring.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+        ring.style.strokeDashoffset = String(offset);
+        ring.style.stroke = timerRemaining <= 3 && timerRunning ? '#B85D3B' : '#3A4D39';
+      }
       const mins = String(Math.floor(timerRemaining / 60)).padStart(2, '0');
       const secs = String(timerRemaining % 60).padStart(2, '0');
       document.getElementById('timerStageLabel').textContent = `${cur.label} (${cur.seconds}초) · ${cur.temp || 95}℃`;
       document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
       document.getElementById('brewStepsList').innerHTML = draftBrewSteps.map((s, idx) => `
-        <div class="p-2.5 rounded-xl border ${idx===timerActiveIndex?'border-celadon bg-celadonLight/40':'border-borderWarm bg-paper'} flex items-center gap-2 text-xs">
-          <button type="button" onclick="selectBrewStep(${idx})" class="px-2 py-1 rounded-lg ${idx===timerActiveIndex?'bg-celadon text-white':'bg-white border border-borderWarm'} font-semibold shrink-0">선택</button>
-          <input value="${esc(s.label)}" onchange="updateBrewStep(${idx},'label',this.value)" class="w-16 h-8 px-2 rounded border bg-white" />
-          <button type="button" onclick="updateBrewStep(${idx},'seconds',${(s.seconds||15)-5})" class="w-7 h-8 rounded border bg-white font-bold">-5</button>
-          <span class="w-10 text-center font-semibold">${s.seconds}s</span>
-          <button type="button" onclick="updateBrewStep(${idx},'seconds',${(s.seconds||15)+5})" class="w-7 h-8 rounded border bg-white font-bold">+5</button>
-          <input type="number" value="${s.temp||95}" onchange="updateBrewStep(${idx},'temp',this.value)" class="w-14 h-8 px-1.5 rounded border bg-white text-center" title="물 온도" />
+        <div class="p-2.5 rounded-xl border ${idx===timerActiveIndex?'border-tea bg-teaLight/50':'border-borderWarm bg-white'} flex items-center gap-2 text-xs">
+          <button type="button" onclick="selectBrewStep(${idx})" class="px-2.5 py-1.5 rounded-lg ${idx===timerActiveIndex?'bg-tea text-white':'bg-paper border border-borderWarm'} font-semibold shrink-0">선택</button>
+          <input value="${esc(s.label)}" onchange="updateBrewStep(${idx},'label',this.value)" class="w-16 h-8 px-2 rounded border border-borderWarm bg-white" />
+          <button type="button" onclick="updateBrewStep(${idx},'seconds',${(s.seconds||15)-5})" class="w-8 h-8 rounded border border-borderWarm bg-paper font-bold">-5</button>
+          <span class="w-10 text-center font-semibold tabular-nums">${s.seconds}s</span>
+          <button type="button" onclick="updateBrewStep(${idx},'seconds',${(s.seconds||15)+5})" class="w-8 h-8 rounded border border-borderWarm bg-paper font-bold">+5</button>
+          <input type="number" value="${s.temp||95}" onchange="updateBrewStep(${idx},'temp',this.value)" class="w-14 h-8 px-1.5 rounded border border-borderWarm bg-white text-center" />
           <span class="text-muted">℃</span>
-          ${draftBrewSteps.length > 1 ? `<button type="button" onclick="removeBrewStep(${idx})" class="text-red-500 ml-auto">✕</button>` : ''}
-        </div>
-      `).join('');
+          ${draftBrewSteps.length > 1 ? `<button type="button" onclick="removeBrewStep(${idx})" class="text-red-500 ml-auto px-1">✕</button>` : ''}
+        </div>`).join('');
     }
     function applyBrewStepsToTasting() {
       timerAppliedThisSession = true;
       const firstTemp = draftBrewSteps[0]?.temp;
-      if (firstTemp && !document.getElementById('tWaterTemp').value) {
-        document.getElementById('tWaterTemp').value = firstTemp;
-      }
+      if (firstTemp && !document.getElementById('tWaterTemp').value) document.getElementById('tWaterTemp').value = firstTemp;
       const formatted = formatBrewStepsText(draftBrewSteps);
-      if (formatted) {
-        document.getElementById('tBrewNote').value = formatted;
-      }
+      if (formatted) document.getElementById('tBrewNote').value = formatted;
       closeBrewTimerModal();
       showToast('우림 기록 반영됨');
     }
@@ -1203,11 +1391,11 @@
     function saveFxForm(e) {
       e.preventDefault();
       fxRates = { USD:+document.getElementById('fxUSD').value, JPY:+document.getElementById('fxJPY').value, CNY:+document.getElementById('fxCNY').value };
-      saveFxRates(); closeModal('fxModal'); showToast('환율 저장됨');
+      saveFxRates(); closeModal('fxModal'); renderList(); showToast('환율 저장됨');
     }
 
     function exportBackup() {
-      const blob = new Blob([JSON.stringify({ version:7, fxRates, teas }, null, 2)], { type:'application/json' });
+      const blob = new Blob([JSON.stringify({ version:19, fxRates, teawares, teas }, null, 2)], { type:'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `darok_backup_${todayStr()}.json`; a.click();
     }
     function handleImportJson(e) {
@@ -1229,13 +1417,13 @@
             });
           } else teas = list;
           if (p.fxRates) { fxRates = { ...fxRates, ...p.fxRates }; saveFxRates(); }
+          if (Array.isArray(p.teawares) && p.teawares.length) { teawares = p.teawares; saveTeawares(); }
           saveTeas(); renderList(); showToast('복원 완료');
         } catch { alert('JSON 형식이 올바르지 않습니다.'); }
       };
       r.readAsText(f);
     }
 
-    // Compress image on client so mobile uploads are fast & reliable
     function compressImageFile(file, maxSide = 1280, quality = 0.82) {
       return new Promise((resolve) => {
         const reader = new FileReader();
@@ -1266,7 +1454,6 @@
       document.getElementById('batchStatus').classList.add('hidden');
       openModal('batchModal');
     }
-
     async function handleBatchFiles(files) {
       for (const f of Array.from(files || [])) {
         if (!f.type.startsWith('image/')) continue;
@@ -1274,89 +1461,59 @@
       }
       renderBatchThumbs();
     }
-
     function renderBatchThumbs() {
       document.getElementById('batchThumbs').innerHTML = batchImages.map(img =>
         `<div class="relative w-16 h-16 rounded-lg overflow-hidden border border-borderWarm">
           <img src="${img.dataUrl}" class="w-full h-full object-cover" />
           <button type="button" onclick="batchImages=batchImages.filter(x=>x.id!=='${img.id}');renderBatchThumbs();" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white text-[10px]">✕</button>
-        </div>`
-      ).join('');
+        </div>`).join('');
     }
-
-    function cancelAnalysis() {
-      if (activeAbortController) activeAbortController.abort();
-    }
-
+    function cancelAnalysis() { if (activeAbortController) activeAbortController.abort(); }
     async function fetchWithTimeout(url, opts, ms, parentSignal) {
       const ctrl = new AbortController();
       activeAbortController = ctrl;
       const onParent = () => ctrl.abort();
       parentSignal?.addEventListener('abort', onParent, { once: true });
       const timer = setTimeout(() => ctrl.abort(), ms);
-      try {
-        return await fetch(url, { ...opts, signal: ctrl.signal });
-      } finally {
-        clearTimeout(timer);
-        parentSignal?.removeEventListener('abort', onParent);
-      }
+      try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+      finally { clearTimeout(timer); parentSignal?.removeEventListener('abort', onParent); }
     }
-
     async function analyzeScreenshots() {
       const apiKey = document.getElementById('geminiApiKey').value.trim();
       const status = document.getElementById('batchStatus');
       if (!apiKey) return alert('Gemini API 키를 입력하세요.');
       if (!batchImages.length) return alert('이미지를 1장 이상 선택하세요.');
-
       const btn = document.getElementById('analyzeBtn');
       const cancelBtn = document.getElementById('cancelAnalyzeBtn');
       const userCtrl = new AbortController();
       btn.disabled = true; cancelBtn.classList.remove('hidden');
       status.classList.remove('hidden');
       status.textContent = '1/3 모델 목록 조회 중 (6초)...';
-
       const selected = document.getElementById('geminiModelSelect').value || 'gemini-2.5-flash';
       const candidates = [{ ver:'v1beta', model:selected }];
-
       try {
-        const listRes = await fetchWithTimeout(
-          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
-          {}, 6000, userCtrl.signal
-        );
+        const listRes = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, {}, 6000, userCtrl.signal);
         if (listRes.ok) {
           const j = await listRes.json();
-          const found = (j.models || [])
-            .filter(m => (m.supportedGenerationMethods||[]).includes('generateContent'))
-            .map(m => String(m.name||'').replace(/^models\//,''))
-            .filter(n => n.includes('flash'))
-            .slice(0, 3)
+          const found = (j.models || []).filter(m => (m.supportedGenerationMethods||[]).includes('generateContent'))
+            .map(m => String(m.name||'').replace(/^models\//,'')).filter(n => n.includes('flash')).slice(0, 3)
             .map(model => ({ ver:'v1beta', model }));
-          for (const f of found) {
-            if (!candidates.some(c => c.model === f.model)) candidates.push(f);
-          }
+          for (const f of found) { if (!candidates.some(c => c.model === f.model)) candidates.push(f); }
         }
       } catch (_) {}
-
       const prompt = `주문 내역 스크린샷에서 차(Tea) 구매 항목을 JSON 배열로만 추출하세요.
 한자(중국어/일본어) 이름·브랜드·구매처는 한국식 한자 독음으로 변환하고 memo에 "원문: ..."을 남기세요.
 키: name, brand, category("홍차(洋)"|"홍차(中)"|"우롱차"|"녹차"|"백차"|"기타"), date(YYYY-MM-DD), currency("KRW"|"USD"|"JPY"|"CNY"), price(숫자), weight(g숫자|null), vendor, memo`;
-
       const parts = [{ text: prompt }, ...batchImages.map(i => ({ inline_data:{ mime_type:i.mimeType, data:i.base64 } }))];
       let lastErr = '실패';
-
       for (let i = 0; i < candidates.length; i++) {
         const c = candidates[i];
         status.textContent = `2/3 분석 시도 (${i+1}/${candidates.length}): ${c.model} (최대 15초)...`;
         try {
           const res = await fetchWithTimeout(
             `https://generativelanguage.googleapis.com/${c.ver}/models/${encodeURIComponent(c.model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-              method:'POST',
-              headers:{ 'Content-Type':'application/json' },
-              body: JSON.stringify({ contents:[{ parts }], generationConfig:{ responseMimeType:'application/json' } })
-            },
-            15000,
-            userCtrl.signal
+            { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ contents:[{ parts }], generationConfig:{ responseMimeType:'application/json' } }) },
+            15000, userCtrl.signal
           );
           if (!res.ok) {
             const errBody = await res.json().catch(()=>({}));
@@ -1368,13 +1525,11 @@
           const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
           const parsed = JSON.parse(raw.replace(/```json|```/g,'').trim());
           if (!Array.isArray(parsed)) throw new Error('JSON 배열 아님');
-
           parsed.forEach(it => {
             const cur = ['KRW','USD','JPY','CNY'].includes(it.currency) ? it.currency : 'KRW';
             const price = it.price != null ? Number(it.price) : '';
             batchItems.push({
-              id: uid('row'), selected: true, matchTeaId: '',
-              name: it.name||'', brand: it.brand||'',
+              id: uid('row'), selected: true, name: it.name||'', brand: it.brand||'',
               category: CATEGORIES.slice(1).includes(it.category) ? it.category : '기타',
               date: it.date || todayStr(), openDate:'', currency: cur, price,
               priceKrw: price !== '' ? calcKrw(price, cur) : '',
@@ -1387,25 +1542,17 @@
           btn.disabled = false; cancelBtn.classList.add('hidden');
           return;
         } catch (err) {
-          if (err.name === 'AbortError') {
-            lastErr = '요청 취소됨 또는 시간 초과(15초)';
-            if (userCtrl.signal.aborted) break;
-          } else {
-            lastErr = err.message || '네트워크 오류';
-          }
+          if (err.name === 'AbortError') { lastErr = '요청 취소됨 또는 시간 초과(15초)'; if (userCtrl.signal.aborted) break; }
+          else lastErr = err.message || '네트워크 오류';
         }
       }
-
-      status.textContent = `분석 실패: ${lastErr}
-(+ 빈 행 추가로 수동 등록 가능)`;
+      status.textContent = `분석 실패: ${lastErr}\n(+ 빈 행 추가로 수동 등록 가능)`;
       btn.disabled = false; cancelBtn.classList.add('hidden');
     }
-
     function addEmptyBatchRow() {
-      batchItems.push({ id:uid('row'), selected:true, matchTeaId:'', name:'', brand:'', category:getLastPref('category','기타'), date:getLastPref('date',todayStr()), openDate:getLastPref('openDate',''), currency:'KRW', price:'', priceKrw:'', weight:'', vendor:'', memo:'' });
+      batchItems.push({ id:uid('row'), selected:true, name:'', brand:'', category:getLastPref('category','기타'), date:getLastPref('date',todayStr()), openDate:getLastPref('openDate',''), currency:'KRW', price:'', priceKrw:'', weight:'', vendor:'', memo:'' });
       renderBatchReview();
     }
-
     function renderBatchReview() {
       const wrap = document.getElementById('batchReviewWrap');
       const list = document.getElementById('batchReviewList');
@@ -1413,22 +1560,22 @@
       wrap.classList.remove('hidden');
       document.getElementById('batchCountLabel').textContent = `${batchItems.filter(x=>x.selected).length}/${batchItems.length}건`;
       list.innerHTML = batchItems.map(it => `
-        <div class="p-3 rounded-xl bg-paper border border-borderWarm space-y-2 text-xs">
+        <div class="p-3 rounded-xl bg-white border border-borderWarm space-y-2 text-xs">
           <div class="flex justify-between items-center">
             <label class="flex items-center gap-1.5 font-semibold"><input type="checkbox" ${it.selected?'checked':''} onchange="itSel('${it.id}',this.checked)"/>등록</label>
             <button type="button" onclick="batchItems=batchItems.filter(x=>x.id!=='${it.id}');renderBatchReview();" class="text-red-500">삭제</button>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-            <input value="${esc(it.name)}" placeholder="차 이름" onchange="updBatch('${it.id}','name',this.value)" class="h-8 px-2 rounded border bg-white" />
-            <input value="${esc(it.brand)}" placeholder="브랜드" onchange="updBatch('${it.id}','brand',this.value)" class="h-8 px-2 rounded border bg-white" />
-            <select onchange="updBatch('${it.id}','currency',this.value)" class="h-8 px-2 rounded border bg-white">
+            <input value="${esc(it.name)}" placeholder="차 이름" onchange="updBatch('${it.id}','name',this.value)" class="h-8 px-2 rounded border border-borderWarm bg-white" />
+            <input value="${esc(it.brand)}" placeholder="브랜드" onchange="updBatch('${it.id}','brand',this.value)" class="h-8 px-2 rounded border border-borderWarm bg-white" />
+            <select onchange="updBatch('${it.id}','currency',this.value)" class="h-8 px-2 rounded border border-borderWarm bg-white">
               ${['KRW','USD','JPY','CNY'].map(c=>`<option ${it.currency===c?'selected':''}>${c}</option>`).join('')}
             </select>
-            <input type="number" value="${it.price}" placeholder="가격" onchange="updBatch('${it.id}','price',this.value)" class="h-8 px-2 rounded border bg-white" />
-            <input type="number" value="${it.priceKrw}" placeholder="원화" onchange="updBatch('${it.id}','priceKrw',this.value)" class="h-8 px-2 rounded border bg-white" />
-            <input type="number" value="${it.weight}" placeholder="중량(g)" onchange="updBatch('${it.id}','weight',this.value)" class="h-8 px-2 rounded border bg-white" />
-            <input value="${esc(it.vendor)}" placeholder="구매처" onchange="updBatch('${it.id}','vendor',this.value)" class="h-8 px-2 rounded border bg-white" />
-            <input value="${esc(it.memo)}" placeholder="메모" onchange="updBatch('${it.id}','memo',this.value)" class="h-8 px-2 rounded border bg-white" />
+            <input type="number" value="${it.price}" placeholder="가격" onchange="updBatch('${it.id}','price',this.value)" class="h-8 px-2 rounded border border-borderWarm bg-white" />
+            <input type="number" value="${it.priceKrw}" placeholder="원화" onchange="updBatch('${it.id}','priceKrw',this.value)" class="h-8 px-2 rounded border border-borderWarm bg-white" />
+            <input type="number" value="${it.weight}" placeholder="중량(g)" onchange="updBatch('${it.id}','weight',this.value)" class="h-8 px-2 rounded border border-borderWarm bg-white" />
+            <input value="${esc(it.vendor)}" placeholder="구매처" onchange="updBatch('${it.id}','vendor',this.value)" class="h-8 px-2 rounded border border-borderWarm bg-white" />
+            <input value="${esc(it.memo)}" placeholder="메모" onchange="updBatch('${it.id}','memo',this.value)" class="h-8 px-2 rounded border border-borderWarm bg-white" />
           </div>
         </div>`).join('');
     }
@@ -1438,7 +1585,6 @@
       x[k]=v; if(k==='price'||k==='currency') x.priceKrw = x.price!=='' ? calcKrw(x.price,x.currency) : '';
       renderBatchReview();
     }
-
     function saveBatchItems() {
       const targets = batchItems.filter(x => x.selected && x.name.trim());
       if (!targets.length) return alert('등록할 항목이 없습니다.');

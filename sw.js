@@ -1,4 +1,4 @@
-const CACHE_NAME = 'darok-v18-teaware-order';
+const CACHE_NAME = 'darok-v19-tea-redesign';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -22,7 +22,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML & sw.js so GitHub Pages updates immediately
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('sw.js')) {
     event.respondWith(
       fetch(req, { cache: 'no-store' })
