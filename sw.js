@@ -1,4 +1,4 @@
-const CACHE_NAME = 'darok-v17-brew-input';
+const CACHE_NAME = 'darok-v18-teaware-order';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

@@ -40,7 +40,7 @@
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 cursor-pointer" onclick="closeDetail()">
         <div class="w-9 h-9 rounded-full bg-celadon text-white flex items-center justify-center font-bold">茶</div>
-        <h1 class="text-base sm:text-lg font-bold">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v17</span></h1>
+        <h1 class="text-base sm:text-lg font-bold">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v18</span></h1>
       </div>
       <div class="flex items-center gap-1.5">
         <div class="relative">
@@ -210,16 +210,6 @@
             <option value="5">★ 5.0</option><option value="4.5">★ 4.5</option><option value="4">★ 4.0</option><option value="3.5">★ 3.5</option><option value="3">★ 3.0</option><option value="2.5">★ 2.5</option><option value="2">★ 2.0</option><option value="1.5">★ 1.5</option><option value="1">★ 1.0</option><option value="0.5">★ 0.5</option>
           </select>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] text-muted mb-0.5">물 온도 (℃)</label>
-            <input type="number" id="tWaterTemp" placeholder="예: 95" class="w-full h-9 px-2.5 rounded-xl border border-borderWarm text-sm" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-muted mb-0.5">차 중량 (g)</label>
-            <input type="number" step="0.1" id="tTeaGrams" placeholder="예: 7" class="w-full h-9 px-2.5 rounded-xl border border-borderWarm text-sm" />
-          </div>
-        </div>
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
             <label class="block text-[11px] text-muted">다구 선택</label>
@@ -231,6 +221,16 @@
               <option value="티팟">티팟</option>
             </select>
             <select id="tTeawareId" class="col-span-2 h-9 px-2.5 rounded-xl border border-borderWarm text-sm bg-white"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-muted mb-0.5">물 온도 (℃)</label>
+            <input type="number" id="tWaterTemp" placeholder="예: 95" class="w-full h-9 px-2.5 rounded-xl border border-borderWarm text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-muted mb-0.5">차 중량 (g)</label>
+            <input type="number" step="0.1" id="tTeaGrams" placeholder="예: 7" class="w-full h-9 px-2.5 rounded-xl border border-borderWarm text-sm" />
           </div>
         </div>
         <div class="space-y-1">
@@ -772,11 +772,7 @@
               x.teaGrams ? `${x.teaGrams}g` : '',
               twLabel
             ].filter(Boolean).join(' · ');
-            const brewText = (x.brewNote || '').trim() || (
-              Array.isArray(x.brewSteps) && x.brewSteps.length
-                ? x.brewSteps.map(s => `${s.label}(${s.seconds}s${s.temp?`/${s.temp}℃`:''})`).join(' → ')
-                : ''
-            );
+            const brewText = (x.brewNote || '').trim();
             return `<div class="p-3 rounded-xl bg-paper border border-borderWarm text-xs space-y-1">
               <div class="flex justify-between"><b>${esc(x.date)} · <span class="text-accentWarm">${esc(formatStarRating(x.rating ?? 5))}</span></b>
                 <span class="space-x-2"><button onclick="openEditTastingModal('${x.id}')" class="text-celadon">수정</button><button onclick="deleteTasting('${x.id}')" class="text-red-500">삭제</button></span>
@@ -922,6 +918,7 @@
     }
 
     let draftBrewSteps = [];
+    let timerAppliedThisSession = false;
     let timerInterval = null;
     let timerActiveIndex = 0;
     let timerRemaining = 15;
@@ -1024,6 +1021,7 @@
       document.getElementById('tBrewNote').value = '';
       document.getElementById('tMemo').value = '';
       draftBrewSteps = [];
+      timerAppliedThisSession = false;
       openModal('tastingModal');
     }
     function openEditTastingModal(tid) {
@@ -1038,6 +1036,7 @@
       document.getElementById('tBrewNote').value = (x.brewNote || '').trim() || formatBrewStepsText(x.brewSteps);
       document.getElementById('tMemo').value = x.memo;
       draftBrewSteps = Array.isArray(x.brewSteps) ? x.brewSteps.map(s => ({ ...s })) : [];
+      timerAppliedThisSession = false;
       openModal('tastingModal');
     }
     function saveTastingForm(e) {
@@ -1062,7 +1061,7 @@
         teawareName: twObj ? twObj.name : '',
         teawareCapacity: twObj ? twObj.capacity : '',
         brewNote: document.getElementById('tBrewNote').value.trim(),
-        brewSteps: draftBrewSteps.map(s => ({ ...s })),
+        brewSteps: timerAppliedThisSession ? draftBrewSteps.map(s => ({ ...s })) : [],
         memo: document.getElementById('tMemo').value.trim()
       };
       if (tid) { const i = t.tastings.findIndex(x=>x.id===tid); if (i>=0) t.tastings[i]=obj; }
@@ -1177,6 +1176,7 @@
       `).join('');
     }
     function applyBrewStepsToTasting() {
+      timerAppliedThisSession = true;
       const firstTemp = draftBrewSteps[0]?.temp;
       if (firstTemp && !document.getElementById('tWaterTemp').value) {
         document.getElementById('tWaterTemp').value = firstTemp;
