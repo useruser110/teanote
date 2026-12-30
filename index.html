@@ -99,6 +99,7 @@
           class="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-white border border-borderWarm text-sm focus:outline-none focus:border-tea" />
         <select id="sortSelect" onchange="renderList()" class="shrink-0 w-[108px] h-11 px-2.5 rounded-xl bg-white border border-borderWarm text-xs font-medium focus:outline-none focus:border-tea">
           <option value="recent">최근순</option>
+          <option value="recentTasting">최근 시음순</option>
           <option value="name">이름순</option>
           <option value="brand">브랜드순</option>
           <option value="priceDesc">가격 높은순</option>
@@ -268,11 +269,11 @@
           <div class="space-y-1.5">
             <label class="block text-[11px] text-muted">물 온도 (℃)</label>
             <input type="number" id="tWaterTemp" placeholder="직접 입력" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="setTempChip(85)" class="px-2 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">85℃</button>
-              <button type="button" onclick="setTempChip(90)" class="px-2 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">90℃</button>
-              <button type="button" onclick="setTempChip(95)" class="px-2 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">95℃</button>
-              <button type="button" onclick="setTempChip(100)" class="px-2 py-1 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea">100℃</button>
+            <div class="grid grid-cols-4 gap-1">
+              <button type="button" onclick="setTempChip(85)" class="h-7 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea whitespace-nowrap">85℃</button>
+              <button type="button" onclick="setTempChip(90)" class="h-7 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea whitespace-nowrap">90℃</button>
+              <button type="button" onclick="setTempChip(95)" class="h-7 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea whitespace-nowrap">95℃</button>
+              <button type="button" onclick="setTempChip(100)" class="h-7 rounded-lg bg-white border border-borderWarm text-[11px] font-medium hover:border-tea whitespace-nowrap">100℃</button>
             </div>
           </div>
           <div class="space-y-1.5">
@@ -483,7 +484,7 @@
 
   <script>
     const CATEGORIES = ['전체', '홍차(中)', '홍차(洋)', '우롱차', '녹차', '백차', '기타'];
-    const PRESET_TAGS = ['꽃향', '과일향', '꿀향', '탄배', '풀향', '단맛', '고소함', '구수함', '깔끔함', '크리미함', '암운', '여운김'];
+    const PRESET_TAGS = ['꽃향', '과일향', '꿀향', '탄배', '풀향', '송연향', '단맛', '고소함', '구수함', '깔끔함', '크리미', '암운'];
     const STORAGE_KEY = 'darok_tea_data_v1';
     const FX_KEY = 'darok_fx_rates_v1';
     const PREFS_KEY = 'darok_last_prefs_v1';
@@ -703,7 +704,19 @@
         return [t.name, b, t.category, tags, ...(t.purchases||[]).map(p => `${p.vendor||''} ${p.memo||''}`)].join(' ').toLowerCase().includes(q);
       });
 
+      const getLatestTastingDate = (t) => {
+        if (!t.tastings?.length) return '';
+        return [...t.tastings].map(x => x.date || '').sort().pop() || '';
+      };
       list.sort((a,b) => {
+        if (sort === 'recentTasting') {
+          const da = getLatestTastingDate(a);
+          const db = getLatestTastingDate(b);
+          if (!da && !db) return (a.name||'').localeCompare(b.name||'','ko');
+          if (!da) return 1;
+          if (!db) return -1;
+          return db.localeCompare(da);
+        }
         if (sort === 'name') return (a.name||'').localeCompare(b.name||'','ko');
         if (sort === 'brand') return (a.brand||'미분류').localeCompare(b.brand||'미분류','ko');
         const per100gVal = (t) => {
@@ -743,7 +756,7 @@
               <span class="px-2.5 py-0.5 rounded-full font-semibold shrink-0" style="${getCategoryBadgeStyle(t.category)}">${esc(t.category)}</span>
               ${getStorageBadgeHtml(t)}
             </div>
-            ${stats ? `<span class="shrink-0 text-xs font-bold text-accent tabular-nums">★ ${stats.avg.toFixed(1)} <span class="font-normal text-muted">(${stats.count})</span></span>` : '<span class="text-[11px] text-muted shrink-0">미시음</span>'}
+            ${stats ? `<span class="shrink-0 text-xs font-bold text-accent tabular-nums">★ ${stats.avg.toFixed(1)} <span class="font-normal text-muted">(${stats.count})</span></span>` : ''}
           </div>
           <!-- 2단: 차 이름 & 브랜드/가성비 -->
           <div class="space-y-0.5 min-w-0">
@@ -755,7 +768,7 @@
             <div class="flex flex-wrap gap-1 min-w-0">
               ${topTags.length
                 ? topTags.map(tag => `<span class="px-2 py-0.5 rounded-md bg-paper border border-borderWarm text-[11px] text-teaDark">#${esc(tag)}</span>`).join('')
-                : `<span class="text-[11px] text-muted">시음 태그 없음</span>`}
+                : ''}
             </div>
             <button type="button" onclick="event.stopPropagation();openQuickTasting('${t.id}')"
               class="shrink-0 h-8 px-3 rounded-lg border border-tea text-tea text-xs font-semibold hover:bg-tea hover:text-white transition">+ 시음</button>
@@ -1132,14 +1145,11 @@
       if (selectedType) typeSel.value = selectedType;
       const curType = typeSel.value || '개완';
       const list = teawares.filter(tw => tw.type === curType);
-      if (!list.length) {
-        idSel.innerHTML = '<option value="">등록된 다구 없음</option>';
-        return;
-      }
-      idSel.innerHTML = list.map(tw =>
+      const emptyLabel = list.length ? '다구 선택 안 함' : '등록된 다구 없음';
+      idSel.innerHTML = `<option value="">${emptyLabel}</option>` + list.map(tw =>
         `<option value="${esc(tw.id)}">${esc(tw.name)} (${esc(tw.capacity)})</option>`
       ).join('');
-      if (selectedId && list.some(tw => tw.id === selectedId)) idSel.value = selectedId;
+      idSel.value = (selectedId && list.some(tw => tw.id === selectedId)) ? selectedId : '';
     }
 
     function openTeawareModal() {
@@ -1192,7 +1202,7 @@
       updateRatingDisplay(5);
       document.getElementById('tWaterTemp').value = '';
       document.getElementById('tTeaGrams').value = '';
-      populateTeawareSelect(getLastPref('teawareType', '개완'), getLastPref('teawareId', ''));
+      populateTeawareSelect('개완', '');
       draftTags = [];
       renderTastingTagChips();
       document.getElementById('customTagInput').value = '';
@@ -1232,7 +1242,7 @@
       const twType = document.getElementById('tTeawareType').value;
       const twId = document.getElementById('tTeawareId').value;
       const twObj = teawares.find(tw => tw.id === twId);
-      if (twType) setLastPref('teawareType', twType);
+      if (twType && twId) setLastPref('teawareType', twType);
       if (twId) setLastPref('teawareId', twId);
       const obj = {
         id: tid||uid('t'),
