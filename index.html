@@ -57,7 +57,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen pb-24">
+<body class="min-h-screen pb-10">
   <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b border-borderWarm">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="closeDetail()">
@@ -93,21 +93,36 @@
     </div>
 
     <div id="teaFiltersSection" class="space-y-3.5">
-      <!-- Search + Sort strictly on the same horizontal row on mobile -->
-      <div class="flex flex-row items-center gap-2">
-        <input id="searchInput" type="search" oninput="renderList()" placeholder="차 이름, 브랜드, 메모 검색..."
-          class="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-white border border-borderWarm text-sm focus:outline-none focus:border-tea" />
-        <select id="sortSelect" onchange="renderList()" class="shrink-0 w-[108px] h-11 px-2.5 rounded-xl bg-white border border-borderWarm text-xs font-medium focus:outline-none focus:border-tea">
+      <!-- Compact 1-row filter bar: Search + Category + Brand + Sort -->
+      <div class="flex flex-row items-center gap-1.5">
+        <input id="searchInput" type="search" oninput="renderList()" placeholder="검색..."
+          class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm focus:outline-none focus:border-tea" />
+        <select id="categorySelect" onchange="selectedCategory=this.value;renderList();" aria-label="차종 필터"
+          class="shrink-0 w-[86px] sm:w-[104px] h-10 px-2 rounded-xl bg-white border border-borderWarm text-xs font-medium focus:outline-none focus:border-tea">
+          <option value="전체">전체 차종</option>
+          <option value="홍차(中)">홍차(中)</option>
+          <option value="홍차(洋)">홍차(洋)</option>
+          <option value="우롱차">우롱차</option>
+          <option value="녹차">녹차</option>
+          <option value="백차">백차</option>
+          <option value="기타">기타</option>
+        </select>
+        <select id="brandSelect" onchange="selectBrand(this.value)" aria-label="브랜드 필터"
+          class="shrink-0 w-[88px] sm:w-[116px] h-10 px-2 rounded-xl bg-white border border-borderWarm text-xs font-medium focus:outline-none focus:border-tea">
+          <option value="ALL">전체 브랜드</option>
+        </select>
+        <select id="sortSelect" onchange="renderList()" aria-label="정렬"
+          class="shrink-0 w-[82px] sm:w-[102px] h-10 px-2 rounded-xl bg-white border border-borderWarm text-xs font-medium focus:outline-none focus:border-tea">
           <option value="recent">최근순</option>
-          <option value="recentTasting">최근 시음순</option>
+          <option value="recentTasting">시음순</option>
           <option value="name">이름순</option>
           <option value="brand">브랜드순</option>
-          <option value="priceDesc">가격 높은순</option>
-          <option value="priceAsc">가격 낮은순</option>
+          <option value="priceDesc">고가순</option>
+          <option value="priceAsc">저가순</option>
         </select>
       </div>
 
-      <div id="brandChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      <!-- Brand filter is now integrated into the top filter bar -->
 
       <div id="teaGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
       <div id="emptyState" class="hidden text-center py-14 bg-white rounded-2xl border border-dashed border-borderWarm">
@@ -256,7 +271,8 @@
             <button type="button" onclick="openTeawareModal()" class="text-[11px] text-tea font-semibold hover:underline">+ 다구 관리/추가</button>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <select id="tTeawareType" onchange="populateTeawareSelect()" class="h-10 px-2.5 rounded-xl border border-borderWarm text-sm bg-white">
+            <select id="tTeawareType" onchange="populateTeawareSelect(this.value, '')" class="h-10 px-2.5 rounded-xl border border-borderWarm text-sm bg-white">
+              <option value="">선택 안 함</option>
               <option value="개완">개완</option>
               <option value="티팟">티팟</option>
             </select>
@@ -476,11 +492,9 @@
     </div>
   </div>
 
-  <nav id="bottomCategoryNav" class="fixed bottom-0 inset-x-0 z-40 bg-paper/95 backdrop-blur border-t border-borderWarm">
-    <div id="categoryChips" class="max-w-4xl mx-auto px-3 py-2.5 flex gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory"></div>
-  </nav>
+  <!-- Category filter moved into compact top filter bar -->
 
-  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-xl bg-ink text-white text-xs font-medium shadow-lg"></div>
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-xl bg-ink text-white text-xs font-medium shadow-lg"></div>
 
   <script>
     const CATEGORIES = ['전체', '홍차(中)', '홍차(洋)', '우롱차', '녹차', '백차', '기타'];
@@ -666,10 +680,8 @@
     document.addEventListener('click', () => closeUtilityMenu());
 
     function renderCategoryChips() {
-      document.getElementById('categoryChips').innerHTML = CATEGORIES.map(c =>
-        `<button type="button" onclick="selectedCategory='${esc(c)}';renderCategoryChips();renderList();"
-          class="snap-start shrink-0 h-9 px-4 rounded-full text-xs font-semibold border transition ${c===selectedCategory?'bg-tea text-white border-tea shadow-sm':'bg-white text-muted border-borderWarm hover:border-tea/50'}">${esc(c)}</button>`
-      ).join('');
+      const sel = document.getElementById('categorySelect');
+      if (sel) sel.value = selectedCategory;
     }
 
     function selectBrand(brand) {
@@ -681,12 +693,12 @@
     function renderBrandChips() {
       const brands = [...new Set(teas.map(t => (t.brand||'').trim() || '미분류'))].sort((a,b) => a.localeCompare(b,'ko'));
       if (selectedBrand !== 'ALL' && !brands.includes(selectedBrand)) selectedBrand = 'ALL';
-      const items = [{ key:'ALL', label:'전체 브랜드' }, ...brands.map(b => ({ key:b, label:b }))];
-      document.getElementById('brandChips').innerHTML = items.map(it => {
-        const active = it.key === selectedBrand;
-        return `<button type="button" onclick="selectBrand(${JSON.stringify(it.key).replace(/"/g,'&quot;')})"
-          class="shrink-0 h-8 px-3.5 rounded-full text-xs font-medium border transition ${active?'bg-ink text-white border-ink':'bg-white text-muted border-borderWarm hover:border-ink/40'}">${esc(it.label)}</button>`;
-      }).join('');
+      const sel = document.getElementById('brandSelect');
+      if (!sel) return;
+      sel.innerHTML = `<option value="ALL">전체 브랜드</option>` + brands.map(b =>
+        `<option value="${esc(b)}">${esc(b)}</option>`
+      ).join('');
+      sel.value = selectedBrand;
     }
 
     function renderList() {
@@ -1142,8 +1154,15 @@
     function populateTeawareSelect(selectedType = null, selectedId = null) {
       const typeSel = document.getElementById('tTeawareType');
       const idSel = document.getElementById('tTeawareId');
-      if (selectedType) typeSel.value = selectedType;
-      const curType = typeSel.value || '개완';
+      if (selectedType !== null) typeSel.value = selectedType;
+      const curType = typeSel.value || '';
+      if (!curType) {
+        idSel.innerHTML = '<option value=""></option>';
+        idSel.value = '';
+        idSel.disabled = true;
+        return;
+      }
+      idSel.disabled = false;
       const list = teawares.filter(tw => tw.type === curType);
       const emptyLabel = list.length ? '다구 선택 안 함' : '등록된 다구 없음';
       idSel.innerHTML = `<option value="">${emptyLabel}</option>` + list.map(tw =>
@@ -1202,7 +1221,7 @@
       updateRatingDisplay(5);
       document.getElementById('tWaterTemp').value = '';
       document.getElementById('tTeaGrams').value = '';
-      populateTeawareSelect('개완', '');
+      populateTeawareSelect('', '');
       draftTags = [];
       renderTastingTagChips();
       document.getElementById('customTagInput').value = '';
@@ -1223,7 +1242,7 @@
       updateRatingDisplay(r);
       document.getElementById('tWaterTemp').value = x.waterTemp ?? '';
       document.getElementById('tTeaGrams').value = x.teaGrams ?? '';
-      populateTeawareSelect(x.teawareType || '개완', x.teawareId || '');
+      populateTeawareSelect(x.teawareId ? (x.teawareType || '') : '', x.teawareId || '');
       draftTags = Array.isArray(x.tags) ? [...x.tags] : [];
       renderTastingTagChips();
       document.getElementById('customTagInput').value = '';
@@ -1250,7 +1269,7 @@
         rating: parseFloat(document.getElementById('tRating').value),
         waterTemp: document.getElementById('tWaterTemp').value ? Number(document.getElementById('tWaterTemp').value) : '',
         teaGrams: document.getElementById('tTeaGrams').value ? Number(document.getElementById('tTeaGrams').value) : '',
-        teawareType: twType,
+        teawareType: twId ? twType : '',
         teawareId: twId,
         teawareName: twObj ? twObj.name : '',
         teawareCapacity: twObj ? twObj.capacity : '',
