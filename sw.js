@@ -1,4 +1,4 @@
-const CACHE_NAME = 'darok-v16-tasting-tab';
+const CACHE_NAME = 'darok-v17-brew-input';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

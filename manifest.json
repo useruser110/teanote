@@ -2,7 +2,7 @@
   "name": "다록 (茶錄) - 차 기록장",
   "short_name": "다록",
   "description": "차 컬렉션, 구매 이력, 시음 기록을 관리하는 PWA",
-  "start_url": "./?v=16",
+  "start_url": "./?v=17",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FAF8F4",

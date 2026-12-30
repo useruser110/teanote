@@ -40,7 +40,7 @@
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 cursor-pointer" onclick="closeDetail()">
         <div class="w-9 h-9 rounded-full bg-celadon text-white flex items-center justify-center font-bold">茶</div>
-        <h1 class="text-base sm:text-lg font-bold">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v16</span></h1>
+        <h1 class="text-base sm:text-lg font-bold">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v17</span></h1>
       </div>
       <div class="flex items-center gap-1.5">
         <div class="relative">
@@ -233,7 +233,13 @@
             <select id="tTeawareId" class="col-span-2 h-9 px-2.5 rounded-xl border border-borderWarm text-sm bg-white"></select>
           </div>
         </div>
-        <div id="tBrewSummary" class="hidden text-[11px] px-3 py-2 rounded-xl bg-paper border border-borderWarm text-muted"></div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label for="tBrewNote" class="block text-[11px] text-muted">우림 기록 (직접 입력 또는 타이머 반영)</label>
+            <button type="button" onclick="clearBrewNote()" class="text-[11px] text-muted hover:text-ink">비우기</button>
+          </div>
+          <input id="tBrewNote" placeholder="예: 세차 10초 → 1포 15초 → 2포 20초" class="w-full h-9 px-3 rounded-xl border border-borderWarm text-xs" />
+        </div>
         <textarea id="tMemo" rows="4" required placeholder="향, 수색, 바디감, 여운..." class="w-full p-3 rounded-xl border border-borderWarm text-sm"></textarea>
         <div class="flex gap-2 pt-2">
           <button type="button" onclick="closeModal('tastingModal')" class="flex-1 h-10 rounded-xl border border-borderWarm text-sm">취소</button>
@@ -766,9 +772,11 @@
               x.teaGrams ? `${x.teaGrams}g` : '',
               twLabel
             ].filter(Boolean).join(' · ');
-            const brewText = Array.isArray(x.brewSteps) && x.brewSteps.length
-              ? x.brewSteps.map(s => `${s.label}(${s.seconds}s${s.temp?`/${s.temp}℃`:''})`).join(' → ')
-              : '';
+            const brewText = (x.brewNote || '').trim() || (
+              Array.isArray(x.brewSteps) && x.brewSteps.length
+                ? x.brewSteps.map(s => `${s.label}(${s.seconds}s${s.temp?`/${s.temp}℃`:''})`).join(' → ')
+                : ''
+            );
             return `<div class="p-3 rounded-xl bg-paper border border-borderWarm text-xs space-y-1">
               <div class="flex justify-between"><b>${esc(x.date)} · <span class="text-accentWarm">${esc(formatStarRating(x.rating ?? 5))}</span></b>
                 <span class="space-x-2"><button onclick="openEditTastingModal('${x.id}')" class="text-celadon">수정</button><button onclick="deleteTasting('${x.id}')" class="text-red-500">삭제</button></span>
@@ -925,11 +933,14 @@
       { id: uid('b'), label: '2포', seconds: 20, temp: 95 }
     ];
 
-    function renderBrewSummary() {
-      const el = document.getElementById('tBrewSummary');
-      if (!draftBrewSteps.length) { el.classList.add('hidden'); return; }
-      el.classList.remove('hidden');
-      el.textContent = '우림 기록: ' + draftBrewSteps.map(s => `${s.label}(${s.seconds}초${s.temp?`/${s.temp}℃`:''})`).join(' → ');
+    function formatBrewStepsText(steps) {
+      if (!Array.isArray(steps) || !steps.length) return '';
+      return steps.map(s => `${s.label} ${s.seconds}초${s.temp?`(${s.temp}℃)`:''}`).join(' → ');
+    }
+
+    function clearBrewNote() {
+      document.getElementById('tBrewNote').value = '';
+      draftBrewSteps = [];
     }
 
     function populateTeawareSelect(selectedType = null, selectedId = null) {
@@ -1010,9 +1021,9 @@
       const lastType = getLastPref('teawareType', '개완');
       const lastId = getLastPref('teawareId', '');
       populateTeawareSelect(lastType, lastId);
+      document.getElementById('tBrewNote').value = '';
       document.getElementById('tMemo').value = '';
-      draftBrewSteps = defaultBrewSteps();
-      renderBrewSummary();
+      draftBrewSteps = [];
       openModal('tastingModal');
     }
     function openEditTastingModal(tid) {
@@ -1024,9 +1035,9 @@
       document.getElementById('tWaterTemp').value = x.waterTemp ?? '';
       document.getElementById('tTeaGrams').value = x.teaGrams ?? '';
       populateTeawareSelect(x.teawareType || '개완', x.teawareId || '');
+      document.getElementById('tBrewNote').value = (x.brewNote || '').trim() || formatBrewStepsText(x.brewSteps);
       document.getElementById('tMemo').value = x.memo;
-      draftBrewSteps = Array.isArray(x.brewSteps) && x.brewSteps.length ? x.brewSteps.map(s => ({ ...s })) : defaultBrewSteps();
-      renderBrewSummary();
+      draftBrewSteps = Array.isArray(x.brewSteps) ? x.brewSteps.map(s => ({ ...s })) : [];
       openModal('tastingModal');
     }
     function saveTastingForm(e) {
@@ -1050,6 +1061,7 @@
         teawareId: twId,
         teawareName: twObj ? twObj.name : '',
         teawareCapacity: twObj ? twObj.capacity : '',
+        brewNote: document.getElementById('tBrewNote').value.trim(),
         brewSteps: draftBrewSteps.map(s => ({ ...s })),
         memo: document.getElementById('tMemo').value.trim()
       };
@@ -1169,7 +1181,10 @@
       if (firstTemp && !document.getElementById('tWaterTemp').value) {
         document.getElementById('tWaterTemp').value = firstTemp;
       }
-      renderBrewSummary();
+      const formatted = formatBrewStepsText(draftBrewSteps);
+      if (formatted) {
+        document.getElementById('tBrewNote').value = formatted;
+      }
       closeBrewTimerModal();
       showToast('우림 기록 반영됨');
     }
