@@ -62,7 +62,7 @@
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="closeDetail()">
         <div class="w-9 h-9 rounded-full bg-tea text-white flex items-center justify-center font-bold shrink-0">茶</div>
-        <h1 class="text-base sm:text-lg font-bold truncate">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v21</span></h1>
+        <h1 class="text-base sm:text-lg font-bold truncate">다록 (茶錄) <span class="text-[11px] font-normal text-muted">v22</span></h1>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button type="button" onclick="openBatchModal()" class="h-9 px-3 rounded-xl bg-teaLight text-teaDark border border-tea/20 text-xs font-semibold hover:bg-tea hover:text-white transition">스샷 등록</button>
@@ -123,7 +123,12 @@
         </select>
       </div>
 
-      <!-- Brand filter is now integrated into the top filter bar -->
+      <div id="statusFilterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+        <button type="button" data-status="ALL" onclick="selectStatusFilter('ALL')" class="px-3 py-1 rounded-full border border-tea bg-tea text-white font-semibold shrink-0 transition">전체</button>
+        <button type="button" data-status="OPEN" onclick="selectStatusFilter('OPEN')" class="px-3 py-1 rounded-full border border-borderWarm bg-white text-muted hover:border-tea/50 shrink-0 transition">개봉</button>
+        <button type="button" data-status="UNOPENED" onclick="selectStatusFilter('UNOPENED')" class="px-3 py-1 rounded-full border border-borderWarm bg-white text-muted hover:border-tea/50 shrink-0 transition">미개봉</button>
+        <button type="button" data-status="FINISHED" onclick="selectStatusFilter('FINISHED')" class="px-3 py-1 rounded-full border border-borderWarm bg-white text-muted hover:border-tea/50 shrink-0 transition">완음</button>
+      </div>
 
       <div id="teaGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
       <div id="emptyState" class="hidden text-center py-14 bg-white rounded-2xl border border-dashed border-borderWarm">
@@ -262,9 +267,11 @@
             <label class="block text-[11px] text-muted mb-0.5">개봉일</label>
             <input type="date" id="pOpenDate" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
           </div>
-          <div class="col-span-2">
+          <div class="col-span-2 pb-1">
             <label class="block text-[11px] text-muted mb-0.5">완음일 (선택)</label>
-            <input type="date" id="pFinishedDate" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+            <div class="grid grid-cols-2 gap-2.5">
+              <input type="date" id="pFinishedDate" class="w-full h-10 px-3 rounded-xl bg-white border border-borderWarm text-sm" />
+            </div>
           </div>
           <select id="pCurrency" onchange="updateKrwPreview('p')" class="h-10 px-3 rounded-xl border border-borderWarm text-sm bg-white">
             <option value="KRW">KRW</option><option value="USD">USD</option><option value="JPY">JPY</option><option value="CNY">CNY</option>
@@ -463,7 +470,7 @@
       <div class="border-b border-borderWarm px-5 py-3.5 flex justify-between items-center shrink-0">
         <div>
           <h2 class="font-bold text-base">우림 타이머</h2>
-          <p class="text-[11px] text-muted">세차 → 1포(15초) → 2포(20초) · 5초 단위 조절</p>
+          <p class="text-[11px] text-muted">1포(15초) → 2포(20초) · 5초 단위 조절</p>
         </div>
         <button type="button" onclick="closeBrewTimerModal()" class="text-muted text-lg px-1">✕</button>
       </div>
@@ -684,6 +691,7 @@
 
     let selectedCategory = '전체';
     let selectedBrand = 'ALL';
+    let selectedStatus = 'ALL';
     let currentTeaId = null;
     let mainTab = 'teas';
     let draftTags = [];
@@ -790,6 +798,30 @@
       renderList();
     }
 
+    function selectStatusFilter(status) {
+      selectedStatus = status;
+      renderStatusChips();
+      renderList();
+    }
+
+    function renderStatusChips() {
+      const wrap = document.getElementById('statusFilterChips');
+      if (!wrap) return;
+      wrap.querySelectorAll('button[data-status]').forEach(btn => {
+        const active = btn.dataset.status === selectedStatus;
+        btn.className = active
+          ? 'px-3 py-1 rounded-full border border-tea bg-tea text-white font-semibold shrink-0 transition'
+          : 'px-3 py-1 rounded-full border border-borderWarm bg-white text-muted hover:border-tea/50 shrink-0 transition';
+      });
+    }
+
+    function getTeaStatus(t) {
+      if (isTeaFinished(t)) return 'FINISHED';
+      const p = getLatestPurchase(t);
+      if (p?.openDate) return 'OPEN';
+      return 'UNOPENED';
+    }
+
     function renderBrandChips() {
       const brands = [...new Set(teas.map(t => (t.brand||'').trim() || '미분류'))].sort((a,b) => a.localeCompare(b,'ko'));
       if (selectedBrand !== 'ALL' && !brands.includes(selectedBrand)) selectedBrand = 'ALL';
@@ -807,8 +839,10 @@
       const bVal = selectedBrand;
       const sort = document.getElementById('sortSelect').value;
 
+      renderStatusChips();
       let list = teas.filter(t => {
         if (selectedCategory !== '전체' && t.category !== selectedCategory) return false;
+        if (selectedStatus !== 'ALL' && getTeaStatus(t) !== selectedStatus) return false;
         const b = (t.brand||'').trim() || '미분류';
         if (bVal !== 'ALL' && b !== bVal) return false;
         if (!q) return true;
@@ -821,6 +855,9 @@
         return [...t.tastings].map(x => x.date || '').sort().pop() || '';
       };
       list.sort((a,b) => {
+        const fa = isTeaFinished(a) ? 1 : 0;
+        const fb = isTeaFinished(b) ? 1 : 0;
+        if (fa !== fb) return fa - fb;
         if (sort === 'recentTasting') {
           const da = getLatestTastingDate(a);
           const db = getLatestTastingDate(b);
@@ -1351,7 +1388,6 @@
     }
 
     const defaultBrewSteps = () => [
-      { id: uid('b'), label: '세차', seconds: 10, temp: 95 },
       { id: uid('b'), label: '1포', seconds: 15, temp: 95 },
       { id: uid('b'), label: '2포', seconds: 20, temp: 95 }
     ];
@@ -1431,7 +1467,7 @@
       const t = teas.find(x => x.id === currentTeaId);
       document.getElementById('tastingTeaSubtitle').textContent = t ? `${t.name} · ${t.brand || '미분류'}` : '';
       document.getElementById('editTastingId').value = '';
-      document.getElementById('tDate').value = getLastPref('date', todayStr());
+      document.getElementById('tDate').value = todayStr();
       document.getElementById('tRating').value = '5';
       updateRatingDisplay(5);
       setBrewMethod('온침');
@@ -1585,7 +1621,7 @@
       renderBrewTimerUI();
     }
     function addBrewStep() {
-      const nextNum = draftBrewSteps.length;
+      const nextNum = draftBrewSteps.length + 1;
       const baseTemp = Number(document.getElementById('tWaterTemp').value) || draftBrewSteps[draftBrewSteps.length-1]?.temp || 95;
       draftBrewSteps.push({ id: uid('b'), label: `${nextNum}포`, seconds: 20, temp: baseTemp });
       renderBrewTimerUI();
@@ -1665,7 +1701,7 @@
     function exportBackup() {
       const exportedAt = new Date().toISOString();
       safeStorageSet('darok_last_backup_v1', { exportedAt, teaCount: teas.length });
-      const blob = new Blob([JSON.stringify({ version:21, exportedAt, fxRates, teawares, teas }, null, 2)], { type:'application/json' });
+      const blob = new Blob([JSON.stringify({ version:22, exportedAt, fxRates, teawares, teas }, null, 2)], { type:'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
